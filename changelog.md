@@ -3,6 +3,17 @@
 All notable changes to KaraRope are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
+## [0.1.5] - 2026-07-04
+
+### Fixed
+- Layer triggers on modifier keys (⌘⌥⌃⇧, fn) no longer break the key's normal
+  modifier function. The key posts its modifier immediately — quick chords
+  like ⌘A and ⌘← work untouched — and only holding it alone past Karabiner's
+  held-down threshold (default 500 ms) switches into the layer until release.
+  Non-modifier triggers (e.g. Space) keep the immediate classic behavior, and
+  a modifier trigger with an explicit Tap action opts back into the classic
+  idiom. Updating shows the drift banner once; Regenerate writes the new rule.
+
 ## [0.1.4] - 2026-07-03
 
 ### Fixed

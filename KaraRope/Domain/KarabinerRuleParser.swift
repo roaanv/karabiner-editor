@@ -63,11 +63,20 @@ enum KarabinerRuleParser {
         var tap: KeyAction?
         var hold: KeyAction?
 
-        if let to = m["to"] as? [[String: Any]],
+        if let held = m["to_if_held_down"] as? [[String: Any]],
+           let setVariable = held.first?["set_variable"] as? [String: Any],
+           setVariable["name"] as? String == KarabinerRuleGenerator.layerVariable,
+           let target = setVariable["value"] as? Int, target > 0 {
+            // Chord-friendly modifier trigger: `to` is the key's own
+            // pass-through, so there is no tap action to recover.
+            layer = 0
+            hold = .layer(target)
+            tap = nil
+        } else if let to = m["to"] as? [[String: Any]],
            let setVariable = to.first?["set_variable"] as? [String: Any],
            setVariable["name"] as? String == KarabinerRuleGenerator.layerVariable,
            let target = setVariable["value"] as? Int, target > 0 {
-            // Layer trigger.
+            // Classic layer trigger.
             layer = 0
             hold = .layer(target)
             tap = action(fromEvents: m["to_if_alone"] as? [[String: Any]] ?? [], appName: appName)

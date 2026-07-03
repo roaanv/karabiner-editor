@@ -57,12 +57,25 @@ enum KarabinerRuleGenerator {
         ]
 
         if case .layer(let target) = mapping.hold {
-            // Layer trigger: hold sets the shared variable, release clears it,
-            // tap falls back to the key itself. Guarded so a trigger can't fire
-            // while another layer is active.
-            m["to"] = [setVariable(to: target)]
+            if modifierKeyCodes.contains(mapping.keyCode), mapping.tap == nil {
+                // Chord-friendly trigger for modifier keys: the key posts its
+                // normal modifier immediately, so quick chords (⌘A, ⌘←) work
+                // untouched. Holding it alone past Karabiner's held-down
+                // threshold releases the modifier (Karabiner sends `to`'s
+                // key_up before to_if_held_down) and enters the layer until
+                // key-up. An explicit tap action opts out into the classic
+                // idiom below, which sacrifices chording.
+                m["to"] = [["key_code": mapping.keyCode]]
+                m["to_if_held_down"] = [setVariable(to: target)]
+            } else {
+                // Classic trigger: hold sets the shared variable immediately,
+                // tap falls back to the key itself (or the explicit tap).
+                m["to"] = [setVariable(to: target)]
+                m["to_if_alone"] = events(for: mapping.tap ?? .key(mapping.keyCode))
+            }
+            // Release clears the layer; guarded so a trigger can't fire while
+            // another layer is active.
             m["to_after_key_up"] = [setVariable(to: 0)]
-            m["to_if_alone"] = events(for: mapping.tap ?? .key(mapping.keyCode))
             m["conditions"] = [layerCondition(equals: 0)]
             return m
         }
@@ -96,6 +109,13 @@ enum KarabinerRuleGenerator {
             []
         }
     }
+
+    /// Key codes that act as modifiers: layer triggers on these must keep the
+    /// key usable as a modifier for quick chords.
+    static let modifierKeyCodes: Set<KeyCode> = [
+        "left_shift", "right_shift", "left_control", "right_control",
+        "left_option", "right_option", "left_command", "right_command", "fn",
+    ]
 
     private static func setVariable(to value: Int) -> [String: Any] {
         ["set_variable": ["name": layerVariable, "value": value] as [String: Any]]

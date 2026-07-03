@@ -1,0 +1,112 @@
+// Root observable model: holds the in-memory MappingSet being edited, dirty
+// state against the last-applied set, selection, and the apply/revert intents.
+// Pure Swift over the injected ApplyPipeline so it is fully unit-testable.
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class AppModel {
+    enum Phase {
+        case tap, hold
+    }
+
+    private let pipeline: ApplyPipeline
+
+    private(set) var mappings = MappingSet()
+    private(set) var savedMappings = MappingSet()
+    private(set) var foreignRules: [ForeignRule] = []
+    private(set) var readOnly = false
+    private(set) var configMissing = false
+    private(set) var drifted = false
+    var selectedLayer = 0
+    var selectedKey: KeyCode?
+    var lastError: String?
+    private(set) var lastAppliedAt: Date?
+
+    var isDirty: Bool { mappings != savedMappings }
+
+    init(pipeline: ApplyPipeline) {
+        self.pipeline = pipeline
+    }
+
+    func loadOnLaunch() {
+        let state = pipeline.loadState()
+        mappings = state.mappings
+        savedMappings = state.mappings
+        foreignRules = state.foreignRules
+        readOnly = state.readOnly
+        configMissing = state.configMissing
+        drifted = state.drifted
+    }
+
+    // MARK: - Derived state for views
+
+    /// The mapping for a key on the currently selected layer.
+    func mapping(for key: KeyCode) -> KeyMapping? {
+        mappings.mapping(layer: selectedLayer, keyCode: key)
+    }
+
+    /// Short keycap badge text per phase, nil when unassigned.
+    func badge(for key: KeyCode) -> (tap: String?, hold: String?) {
+        let mapping = mapping(for: key)
+        return (mapping?.tap.map(label(for:)), mapping?.hold.map(label(for:)))
+    }
+
+    func label(for action: KeyAction) -> String {
+        switch action {
+        case .key(let keyCode):
+            KeyboardLayout.legend(for: keyCode)
+        case .modifier(let modifiers):
+            modifiers.map(\.symbol).joined()
+        case .layer(let target):
+            "L\(target)"
+        case .shortcut(let keyCode, let modifiers):
+            modifiers.map(\.symbol).joined() + KeyboardLayout.legend(for: keyCode)
+        case .application(_, let name):
+            name
+        }
+    }
+
+    // MARK: - Intents
+
+    /// Assigns (or clears, with nil) one phase of a key on the selected layer.
+    /// A mapping with neither phase assigned is removed entirely.
+    func setAction(_ action: KeyAction?, phase: Phase, forKey key: KeyCode) {
+        var mapping = mappings.mapping(layer: selectedLayer, keyCode: key)
+            ?? KeyMapping(layer: selectedLayer, keyCode: key, tap: nil, hold: nil)
+        switch phase {
+        case .tap: mapping.tap = action
+        case .hold: mapping.hold = action
+        }
+        if mapping.isEmpty {
+            mappings.remove(layer: selectedLayer, keyCode: key)
+        } else {
+            mappings.upsert(mapping)
+        }
+    }
+
+    func apply() {
+        persist(mappings)
+    }
+
+    /// Rewrites karabiner.json from the last-applied set, clearing drift.
+    func regenerateFromSidecar() {
+        persist(savedMappings)
+    }
+
+    func revert() {
+        mappings = savedMappings
+    }
+
+    private func persist(_ set: MappingSet) {
+        do {
+            try pipeline.apply(set)
+            savedMappings = set
+            lastAppliedAt = Date()
+            drifted = false
+        } catch {
+            lastError = String(describing: error)
+        }
+    }
+}

@@ -3,6 +3,14 @@
 All notable changes to KaraRope are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
+## [Unreleased]
+
+### Added
+- App icon: the Karabiner-Elements keyboard/carabiner artwork with a white
+  pencil badge in the corner to signal KaraRope's role as the config editor.
+  Wired into the Xcode project via `KaraRope/Assets.xcassets/AppIcon.appiconset`
+  and `ASSETCATALOG_COMPILER_APPICON_NAME` in `project.yml`.
+
 ## [0.1.5] - 2026-07-04
 
 ### Fixed

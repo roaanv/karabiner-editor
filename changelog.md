@@ -3,6 +3,15 @@
 All notable changes to KaraRope are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
+## [0.1.1] - 2026-07-03
+
+### Fixed
+- The editor's Key/Shortcut picker no longer overflows the window: it is now a
+  compact keyboard-shaped mini picker (same layout as the main keyboard at half
+  scale), with search highlighting matching keys instead of filtering them out.
+- Window enforces a minimum size (1150×720) and opens at 1220×800 by default,
+  so keycaps can never clip off-screen.
+
 ## [0.1.0] - 2026-07-03
 
 ### Added

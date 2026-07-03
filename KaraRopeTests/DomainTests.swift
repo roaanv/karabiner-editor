@@ -154,4 +154,12 @@ import Testing
         required.formUnion("0123456789".map(String.init))
         #expect(required.subtracting(codes).isEmpty, "missing: \(required.subtracting(codes))")
     }
+
+    @Test func searchMatching() {
+        let spacebar = LayoutKey("spacebar", "space", 5.0)
+        #expect(spacebar.matches(""))          // empty query lights everything
+        #expect(spacebar.matches("spa"))       // legend match
+        #expect(spacebar.matches("SPACEBAR"))  // key_code match, case-insensitive
+        #expect(!spacebar.matches("arrow"))
+    }
 }

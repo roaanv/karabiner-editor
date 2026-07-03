@@ -14,6 +14,13 @@ struct LayoutKey: Identifiable, Sendable {
         self.legend = legend
         self.widthUnits = widthUnits
     }
+
+    /// True when the key should light up for a search query (legend or key_code).
+    func matches(_ query: String) -> Bool {
+        query.isEmpty
+            || legend.localizedCaseInsensitiveContains(query)
+            || keyCode.localizedCaseInsensitiveContains(query)
+    }
 }
 
 enum KeyboardLayout {

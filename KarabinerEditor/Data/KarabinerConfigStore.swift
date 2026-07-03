@@ -84,7 +84,7 @@ final class KarabinerConfigStore: Sendable {
         try writeAtomically(data)
     }
 
-    /// Removes the managed rule (if present), leaving the config as if KaraRope
+    /// Removes the managed rule (if present), leaving the config as if Karabiner Editor
     /// had never written to it. Foreign content is preserved node-for-node.
     func removeManagedRule() throws {
         var root = try readRoot()
@@ -140,7 +140,7 @@ final class KarabinerConfigStore: Sendable {
         let fileManager = FileManager.default
         let directory = configURL.deletingLastPathComponent()
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        let tempURL = directory.appendingPathComponent(".kara-rope-\(UUID().uuidString).tmp")
+        let tempURL = directory.appendingPathComponent(".karabiner-editor-\(UUID().uuidString).tmp")
         try data.write(to: tempURL)
         do {
             if fileManager.fileExists(atPath: configURL.path) {

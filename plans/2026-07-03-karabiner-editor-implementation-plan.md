@@ -1,34 +1,34 @@
-# KaraRope Implementation Plan
+# KarabinerEditor Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A SwiftUI macOS app (HoldTap-style virtual keyboard) that edits Karabiner-Elements configuration: per-key Tap/Hold actions, layers 0–5, app launching — writing namespaced rules into `karabiner.json` without ever touching hand-written rules.
 
-**Architecture:** Three layers — SwiftUI presentation (@Observable MVVM) → pure domain (`KeyMapping` model + deterministic `KarabinerRuleGenerator`) → data access (`KarabinerConfigStore` JSON-tree round-trip, sidecar source-of-truth, mandatory backups). Spec: `docs/superpowers/specs/2026-07-03-kara-rope-design.md`.
+**Architecture:** Three layers — SwiftUI presentation (@Observable MVVM) → pure domain (`KeyMapping` model + deterministic `KarabinerRuleGenerator`) → data access (`KarabinerConfigStore` JSON-tree round-trip, sidecar source-of-truth, mandatory backups). Spec: `docs/superpowers/specs/2026-07-03-karabiner-editor-design.md`.
 
 **Tech Stack:** Swift 6, SwiftUI, Swift Testing (`@Test`/`#expect`), xcodegen, zero third-party dependencies.
 
 ## Global Constraints
 
 - Minimum target: **macOS 15**; Swift 6 language mode.
-- App name **KaraRope**, bundle id `io.0112.kararope`; repo stays `kara-rope`.
+- App name **KarabinerEditor**, bundle id `io.0112.karabinereditor`; repo stays `karabiner-editor`.
 - xcodegen only — `.xcodeproj` is git-ignored, `project.yml` is committed.
 - App Sandbox **disabled** (needs `~/.config/karabiner` direct access).
 - Zero third-party dependencies. Tests use Swift Testing, not XCTest.
-- All file paths are injected (init parameters); only `KaraRopeApp` composes real paths. Tests always run against temp directories, **never** `~/.config/karabiner`.
+- All file paths are injected (init parameters); only `KarabinerEditorApp` composes real paths. Tests always run against temp directories, **never** `~/.config/karabiner`.
 - Backup before every `karabiner.json` write is a hard precondition; backups are never deleted or pruned by any code path.
 - Never write a `karabiner.json` we failed to parse (read-only mode instead).
-- Managed rule description prefix is exactly `kara-rope:`; layer variable name is exactly `kara_rope_layer`.
+- Managed rule description prefix is exactly `karabiner-editor:`; layer variable name is exactly `karabiner_editor_layer`.
 - Commit after every task (conventional commits); update `changelog.md` in the same commit when behavior changes.
 
 ## File Structure
 
 ```
-project.yml                                  # xcodegen: KaraRope app + KaraRopeTests bundle
+project.yml                                  # xcodegen: KarabinerEditor app + KarabinerEditorTests bundle
 Makefile                                     # setup / build / run / test / deploy
 changelog.md
-KaraRope/
-  KaraRopeApp.swift                          # @main, composes real paths → AppModel
+KarabinerEditor/
+  KarabinerEditorApp.swift                          # @main, composes real paths → AppModel
   Domain/
     KeyAction.swift                          # KeyAction, Modifier, KeyCode
     KeyMapping.swift                         # KeyMapping, MappingSet, validation
@@ -36,7 +36,7 @@ KaraRope/
   Data/
     KarabinerConfigStore.swift               # read/replace-managed-rule/write karabiner.json
     BackupService.swift
-    MappingSidecarStore.swift                # ~/.config/kara-rope/mappings.json
+    MappingSidecarStore.swift                # ~/.config/karabiner-editor/mappings.json
     ApplyPipeline.swift                      # backup → re-read → replace → write → sidecar
   UI/
     AppModel.swift                           # @Observable root: load state, dirty, apply/revert
@@ -45,7 +45,7 @@ KaraRope/
     ActionEditorPanel.swift                  # Tap|Hold phases, 5 action pickers
     ForeignRulesSidebar.swift
     ContentView.swift                        # toolbar, layout, onboarding/read-only states
-KaraRopeTests/
+KarabinerEditorTests/
   DomainTests.swift
   RuleGeneratorTests.swift
   ConfigStoreTests.swift
@@ -60,7 +60,7 @@ KaraRopeTests/
 ### Task 1: Project scaffold
 
 **Files:**
-- Create: `project.yml`, `Makefile`, `changelog.md`, `.gitignore`, `KaraRope/KaraRopeApp.swift`, `KaraRope/UI/ContentView.swift` (placeholder text view), `KaraRopeTests/DomainTests.swift` (one trivially passing test)
+- Create: `project.yml`, `Makefile`, `changelog.md`, `.gitignore`, `KarabinerEditor/KarabinerEditorApp.swift`, `KarabinerEditor/UI/ContentView.swift` (placeholder text view), `KarabinerEditorTests/DomainTests.swift` (one trivially passing test)
 
 **Interfaces:**
 - Consumes: nothing.
@@ -69,7 +69,7 @@ KaraRopeTests/
 - [ ] **Step 1: Write `project.yml`**
 
 ```yaml
-name: KaraRope
+name: KarabinerEditor
 options:
   bundleIdPrefix: io.0112
   deploymentTarget:
@@ -77,55 +77,55 @@ options:
 settings:
   SWIFT_VERSION: "6.0"
 targets:
-  KaraRope:
+  KarabinerEditor:
     type: application
     platform: macOS
-    sources: [KaraRope]
+    sources: [KarabinerEditor]
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: io.0112.kararope
+      PRODUCT_BUNDLE_IDENTIFIER: io.0112.karabinereditor
       ENABLE_APP_SANDBOX: NO
       CODE_SIGN_IDENTITY: "-"
       GENERATE_INFOPLIST_FILE: YES
-  KaraRopeTests:
+  KarabinerEditorTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [KaraRopeTests]
+    sources: [KarabinerEditorTests]
     dependencies:
-      - target: KaraRope
+      - target: KarabinerEditor
 schemes:
-  KaraRope:
+  KarabinerEditor:
     build:
-      targets: {KaraRope: all}
+      targets: {KarabinerEditor: all}
     test:
-      targets: [KaraRopeTests]
+      targets: [KarabinerEditorTests]
 ```
 
 - [ ] **Step 2: Write `Makefile`** (tabs, not spaces)
 
 ```make
 DERIVED := .build
-APP := $(DERIVED)/Build/Products/Debug/KaraRope.app
+APP := $(DERIVED)/Build/Products/Debug/KarabinerEditor.app
 
 setup:
 	xcodegen generate
 
 build: setup
-	xcodebuild -scheme KaraRope -configuration Debug -derivedDataPath $(DERIVED) build
+	xcodebuild -scheme KarabinerEditor -configuration Debug -derivedDataPath $(DERIVED) build
 
 run: build
 	open $(APP)
 
 test: setup
-	xcodebuild -scheme KaraRope -destination 'platform=macOS' -derivedDataPath $(DERIVED) test
+	xcodebuild -scheme KarabinerEditor -destination 'platform=macOS' -derivedDataPath $(DERIVED) test
 
 deploy: setup
-	xcodebuild -scheme KaraRope -configuration Release -derivedDataPath $(DERIVED) build
-	ditto $(DERIVED)/Build/Products/Release/KaraRope.app /Applications/KaraRope.app
+	xcodebuild -scheme KarabinerEditor -configuration Release -derivedDataPath $(DERIVED) build
+	ditto $(DERIVED)/Build/Products/Release/KarabinerEditor.app /Applications/KarabinerEditor.app
 
 .PHONY: setup build run test deploy
 ```
 
-- [ ] **Step 3: Write `.gitignore`** (`*.xcodeproj`, `.build/`, `.DS_Store`), `changelog.md` (Keep-a-Changelog header + `## [Unreleased] - Added: project scaffold`), `KaraRopeApp.swift` (`@main struct KaraRopeApp: App` with `WindowGroup { ContentView() }`), placeholder `ContentView`, and `DomainTests.swift` containing `@Test func scaffoldSanity() { #expect(1 + 1 == 2) }`.
+- [ ] **Step 3: Write `.gitignore`** (`*.xcodeproj`, `.build/`, `.DS_Store`), `changelog.md` (Keep-a-Changelog header + `## [Unreleased] - Added: project scaffold`), `KarabinerEditorApp.swift` (`@main struct KarabinerEditorApp: App` with `WindowGroup { ContentView() }`), placeholder `ContentView`, and `DomainTests.swift` containing `@Test func scaffoldSanity() { #expect(1 + 1 == 2) }`.
 
 - [ ] **Step 4: Verify**
 
@@ -134,7 +134,7 @@ Run: `make build` → succeeds. Run: `make test` → 1 test passes.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add -A && git commit -m "feat: scaffold KaraRope app (xcodegen, Makefile, test bundle)"
+git add -A && git commit -m "feat: scaffold KarabinerEditor app (xcodegen, Makefile, test bundle)"
 ```
 
 ---
@@ -142,8 +142,8 @@ git add -A && git commit -m "feat: scaffold KaraRope app (xcodegen, Makefile, te
 ### Task 2: Domain model
 
 **Files:**
-- Create: `KaraRope/Domain/KeyAction.swift`, `KaraRope/Domain/KeyMapping.swift`
-- Test: `KaraRopeTests/DomainTests.swift`
+- Create: `KarabinerEditor/Domain/KeyAction.swift`, `KarabinerEditor/Domain/KeyMapping.swift`
+- Test: `KarabinerEditorTests/DomainTests.swift`
 
 **Interfaces:**
 - Produces (used by every later task):
@@ -200,8 +200,8 @@ struct MappingSet: Equatable, Codable, Sendable {
 ### Task 3: Keyboard layout data
 
 **Files:**
-- Create: `KaraRope/UI/KeyboardLayout.swift`
-- Test: `KaraRopeTests/DomainTests.swift` (append)
+- Create: `KarabinerEditor/UI/KeyboardLayout.swift`
+- Test: `KarabinerEditorTests/DomainTests.swift` (append)
 
 **Interfaces:**
 - Produces:
@@ -227,8 +227,8 @@ enum KeyboardLayout {
 ### Task 4: Karabiner rule generator
 
 **Files:**
-- Create: `KaraRope/Domain/KarabinerRuleGenerator.swift`
-- Test: `KaraRopeTests/RuleGeneratorTests.swift`
+- Create: `KarabinerEditor/Domain/KarabinerRuleGenerator.swift`
+- Test: `KarabinerEditorTests/RuleGeneratorTests.swift`
 
 **Interfaces:**
 - Consumes: `MappingSet`, `KeyAction`.
@@ -236,25 +236,25 @@ enum KeyboardLayout {
 
 ```swift
 enum KarabinerRuleGenerator {
-    static let descriptionPrefix = "kara-rope:"
-    static let layerVariable = "kara_rope_layer"
+    static let descriptionPrefix = "karabiner-editor:"
+    static let layerVariable = "karabiner_editor_layer"
     /// Returns the complete managed rule as a JSON tree:
-    /// ["description": "kara-rope: managed mappings (edit with KaraRope, not by hand) [<hash>]",
+    /// ["description": "karabiner-editor: managed mappings (edit with KarabinerEditor, not by hand) [<hash>]",
     ///  "manipulators": [[String: Any], ...]]
     static func managedRule(for set: MappingSet) -> [String: Any]
-    static func isManagedRule(_ rule: [String: Any]) -> Bool   // description hasPrefix "kara-rope:"
+    static func isManagedRule(_ rule: [String: Any]) -> Bool   // description hasPrefix "karabiner-editor:"
 }
 ```
 
 - [ ] **Step 1: Write failing tests.** Assert against the JSON tree (cast with `as?`). Idioms (from spec §Karabiner translation), each its own `@Test`:
   1. **Tap-only key:** `{layer:0, a, tap:.key("escape")}` → one manipulator: `type=basic`, `from.key_code=a`, `from.modifiers.optional=["any"]`, `to=[{key_code: escape}]`, no conditions.
   2. **Tap+hold modifier (home-row shift):** `{layer:0, a, tap:.key("a"), hold:.modifier([.shift])}` → `to_if_alone=[{key_code:a}]`, `to_if_held_down=[{key_code:left_shift}]`, no `parameters` key emitted.
-  3. **Layer trigger:** `{layer:0, spacebar, tap:.key("spacebar"), hold:.layer(1)}` → `to=[{set_variable:{name:kara_rope_layer,value:1}}]`, `to_after_key_up=[{set_variable:{name:kara_rope_layer,value:0}}]`, `to_if_alone=[{key_code:spacebar}]`, `conditions=[{type:variable_if,name:kara_rope_layer,value:0}]`. When `tap` is nil the `to_if_alone` defaults to the key itself.
+  3. **Layer trigger:** `{layer:0, spacebar, tap:.key("spacebar"), hold:.layer(1)}` → `to=[{set_variable:{name:karabiner_editor_layer,value:1}}]`, `to_after_key_up=[{set_variable:{name:karabiner_editor_layer,value:0}}]`, `to_if_alone=[{key_code:spacebar}]`, `conditions=[{type:variable_if,name:karabiner_editor_layer,value:0}]`. When `tap` is nil the `to_if_alone` defaults to the key itself.
   4. **Layer key:** `{layer:1, i, tap:.key("up_arrow")}` → `conditions=[{variable_if, value:1}]`, `to=[{key_code:up_arrow}]`.
   5. **Shortcut:** `.shortcut("b", [.control])` → `to=[{key_code:b, modifiers:[left_control]}]`.
   6. **Application:** `.application(bundleID:"com.apple.Safari", name:"Safari")` → `to=[{shell_command:"open -b 'com.apple.Safari'"}]`.
   7. **Ordering:** a set containing layer-2 key, layer-1 key, base tap-only, and a layer trigger → manipulator order is layer 2, layer 1, base non-trigger, trigger last.
-  8. **Description:** starts with `kara-rope:`, ends with `[<set.contentHash>]`; `isManagedRule` true for it, false for `["description": "space+hjkl → arrow keys"]`.
+  8. **Description:** starts with `karabiner-editor:`, ends with `[<set.contentHash>]`; `isManagedRule` true for it, false for `["description": "space+hjkl → arrow keys"]`.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** Pure function; build `[String: Any]` trees; hold-`.modifier` emits one `{key_code:...}` per modifier in `to_if_held_down`; a mapping with both tap and hold where hold is `.layer(n)` uses the layer-trigger idiom (tap goes to `to_if_alone`). **Step 4:** PASS. **Step 5: Commit** `feat: deterministic Karabiner rule generation`
 
 ---
@@ -262,8 +262,8 @@ enum KarabinerRuleGenerator {
 ### Task 5: Config store (round-trip preservation)
 
 **Files:**
-- Create: `KaraRope/Data/KarabinerConfigStore.swift`, `KaraRopeTests/Fixtures/karabiner-foreign.json`
-- Test: `KaraRopeTests/ConfigStoreTests.swift`
+- Create: `KarabinerEditor/Data/KarabinerConfigStore.swift`, `KarabinerEditorTests/Fixtures/karabiner-foreign.json`
+- Test: `KarabinerEditorTests/ConfigStoreTests.swift`
 
 **Interfaces:**
 - Produces:
@@ -307,8 +307,8 @@ Selected profile = first with `"selected": true`, else profile 0; no profiles �
 ### Task 6: Backup service and sidecar store
 
 **Files:**
-- Create: `KaraRope/Data/BackupService.swift`, `KaraRope/Data/MappingSidecarStore.swift`
-- Test: `KaraRopeTests/SidecarAndBackupTests.swift`
+- Create: `KarabinerEditor/Data/BackupService.swift`, `KarabinerEditor/Data/MappingSidecarStore.swift`
+- Test: `KarabinerEditorTests/SidecarAndBackupTests.swift`
 
 **Interfaces:**
 
@@ -321,7 +321,7 @@ final class BackupService {
 }
 
 final class MappingSidecarStore {
-    init(sidecarURL: URL)   // real path: ~/.config/kara-rope/mappings.json
+    init(sidecarURL: URL)   // real path: ~/.config/karabiner-editor/mappings.json
     func load() throws -> MappingSet          // missing file → empty MappingSet()
     func save(_ set: MappingSet) throws       // pretty JSON, creates parent dir
 }
@@ -335,8 +335,8 @@ final class MappingSidecarStore {
 ### Task 7: Apply pipeline
 
 **Files:**
-- Create: `KaraRope/Data/ApplyPipeline.swift`
-- Test: `KaraRopeTests/ApplyPipelineTests.swift`
+- Create: `KarabinerEditor/Data/ApplyPipeline.swift`
+- Test: `KarabinerEditorTests/ApplyPipelineTests.swift`
 
 **Interfaces:**
 - Consumes: everything from Tasks 4–6.
@@ -368,8 +368,8 @@ final class ApplyPipeline {
 ### Task 8: AppModel (root view model)
 
 **Files:**
-- Create: `KaraRope/UI/AppModel.swift`
-- Test: `KaraRopeTests/AppModelTests.swift`
+- Create: `KarabinerEditor/UI/AppModel.swift`
+- Test: `KarabinerEditorTests/AppModelTests.swift`
 
 **Interfaces:**
 - Consumes: `ApplyPipeline`, domain types, `KeyboardLayout`.
@@ -413,8 +413,8 @@ final class ApplyPipeline {
 ### Task 9: Keyboard view
 
 **Files:**
-- Create: `KaraRope/UI/KeyboardView.swift`
-- Modify: `KaraRope/UI/ContentView.swift` (embed keyboard + layer picker; keep placeholder editor area)
+- Create: `KarabinerEditor/UI/KeyboardView.swift`
+- Modify: `KarabinerEditor/UI/ContentView.swift` (embed keyboard + layer picker; keep placeholder editor area)
 
 **Interfaces:**
 - Consumes: `AppModel`, `KeyboardLayout.ansiUSMacLaptop`.
@@ -429,9 +429,9 @@ final class ApplyPipeline {
 ### Task 10: Action editor panel
 
 **Files:**
-- Create: `KaraRope/UI/ActionEditorPanel.swift`
-- Modify: `KaraRope/UI/ContentView.swift` (show panel when `selectedKey != nil`)
-- Test: `KaraRopeTests/AppModelTests.swift` (append)
+- Create: `KarabinerEditor/UI/ActionEditorPanel.swift`
+- Modify: `KarabinerEditor/UI/ContentView.swift` (show panel when `selectedKey != nil`)
+- Test: `KarabinerEditorTests/AppModelTests.swift` (append)
 
 **Interfaces:**
 - Consumes: `AppModel.setAction(_:phase:forKey:)`, `KeyboardLayout` (key list for pickers).
@@ -448,15 +448,15 @@ final class ApplyPipeline {
 ### Task 11: Sidebar, onboarding/read-only states, real-path wiring
 
 **Files:**
-- Create: `KaraRope/UI/ForeignRulesSidebar.swift`
-- Modify: `KaraRope/UI/ContentView.swift`, `KaraRope/KaraRopeApp.swift`
+- Create: `KarabinerEditor/UI/ForeignRulesSidebar.swift`
+- Modify: `KarabinerEditor/UI/ContentView.swift`, `KarabinerEditor/KarabinerEditorApp.swift`
 
 **Interfaces:**
 - Consumes: `AppModel.foreignRules/readOnly/configMissing/drifted/lastAppliedAt`.
 
 - [ ] **Step 1: Implement sidebar** (`NavigationSplitView` sidebar or trailing inspector): section "Hand-written Karabiner rules (read-only)" listing `foreignRules` descriptions; section "Status": config path, last applied, "Open backups folder" button (`NSWorkspace.shared.open`).
-- [ ] **Step 2: Implement states in ContentView:** `configMissing` → onboarding screen with link to https://karabiner-elements.pqrs.org/ and a Retry button (`loadOnLaunch`); `readOnly` → banner "Config could not be parsed — read-only mode", editor disabled; `drifted` → banner with "Regenerate from KaraRope's mappings" button (`regenerateFromSidecar`); `lastError` → `.alert`.
-- [ ] **Step 3: Wire real paths in `KaraRopeApp`:** config `~/.config/karabiner/karabiner.json`, backups `~/.config/karabiner/kara-rope-backups/`, sidecar `~/.config/kara-rope/mappings.json` (expand with `FileManager.default.homeDirectoryForCurrentUser`); call `model.loadOnLaunch()` in `.task`.
+- [ ] **Step 2: Implement states in ContentView:** `configMissing` → onboarding screen with link to https://karabiner-elements.pqrs.org/ and a Retry button (`loadOnLaunch`); `readOnly` → banner "Config could not be parsed — read-only mode", editor disabled; `drifted` → banner with "Regenerate from KarabinerEditor's mappings" button (`regenerateFromSidecar`); `lastError` → `.alert`.
+- [ ] **Step 3: Wire real paths in `KarabinerEditorApp`:** config `~/.config/karabiner/karabiner.json`, backups `~/.config/karabiner/karabiner-editor-backups/`, sidecar `~/.config/karabiner-editor/mappings.json` (expand with `FileManager.default.homeDirectoryForCurrentUser`); call `model.loadOnLaunch()` in `.task`.
 - [ ] **Step 4: Verify** `make test` green. `make run` on this machine: the 5 hand-written rules appear in the sidebar; no writes happen.
 - [ ] **Step 5: Commit** `feat: foreign-rules sidebar, onboarding and read-only states`
 
@@ -468,7 +468,7 @@ final class ApplyPipeline {
 - Modify: `README.md`, `changelog.md`
 
 - [ ] **Step 1: Full suite** `make test` → all green.
-- [ ] **Step 2: Live end-to-end on this machine** (the only step that touches the real config): confirm a fresh timestamped backup exists in `~/.config/karabiner/kara-rope-backups/` after Apply; configure hold-F=⌘ on layer 0, Apply; verify in `karabiner.json` that the managed rule sits at rules[0] and the 5 hand-written rules are byte-identical below it (`jq` diff of the foreign subtrees); verify the mapping works in a text field; verify Karabiner-EventViewer shows the remap; then clear the mapping in the app, Apply, and confirm the managed rule is empty/removed and foreign rules still intact.
+- [ ] **Step 2: Live end-to-end on this machine** (the only step that touches the real config): confirm a fresh timestamped backup exists in `~/.config/karabiner/karabiner-editor-backups/` after Apply; configure hold-F=⌘ on layer 0, Apply; verify in `karabiner.json` that the managed rule sits at rules[0] and the 5 hand-written rules are byte-identical below it (`jq` diff of the foreign subtrees); verify the mapping works in a text field; verify Karabiner-EventViewer shows the remap; then clear the mapping in the app, Apply, and confirm the managed rule is empty/removed and foreign rules still intact.
 - [ ] **Step 3: README** — what the app is, screenshot placeholder, how mappings translate to Karabiner rules, the precedence note (managed rule sits above hand-written rules), `make` targets, backup location. **changelog.md** — v0.1.0 entry.
 - [ ] **Step 4: Commit** `docs: README, changelog for v0.1.0` and post results to WS-186.
 

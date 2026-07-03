@@ -1,9 +1,9 @@
 // Sidebar: the user's hand-written Karabiner rules (read-only, never touched
-// by KaraRope) plus config status and a shortcut to the backups folder.
+// by Karabiner Editor) plus config status and a shortcut to the backups folder.
 import AppKit
 import SwiftUI
 
-/// Static display facts composed in KaraRopeApp (the only place that knows
+/// Static display facts composed in KarabinerEditorApp (the only place that knows
 /// real paths).
 struct SidebarInfo {
     let configPath: String
@@ -30,7 +30,7 @@ struct ForeignRulesSidebar: View {
             } header: {
                 Text("Hand-written Karabiner rules")
             } footer: {
-                Text("Managed outside KaraRope; shown for reference and never modified.")
+                Text("Managed outside Karabiner Editor; shown for reference and never modified.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

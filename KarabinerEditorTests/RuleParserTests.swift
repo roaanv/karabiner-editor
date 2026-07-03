@@ -2,7 +2,7 @@
 // must reproduce the original MappingSet (modulo documented normalizations).
 import Foundation
 import Testing
-@testable import KaraRope
+@testable import KarabinerEditor
 
 @Suite struct RuleParserTests {
     private func roundTrip(_ set: MappingSet,

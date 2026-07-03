@@ -2,7 +2,7 @@
 // follows write) and the LoadedState flags for drift/read-only/missing.
 import Foundation
 import Testing
-@testable import KaraRope
+@testable import KarabinerEditor
 
 @Suite struct ApplyPipelineTests {
     struct Env {
@@ -16,7 +16,7 @@ import Testing
     private func makeEnv(config: Bool = true) throws -> Env {
         let fileManager = FileManager.default
         let dir = fileManager.temporaryDirectory
-            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+            .appendingPathComponent("karabiner-editor-tests-\(UUID().uuidString)")
         try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
         let configURL = dir.appendingPathComponent("karabiner.json")
         if config {
@@ -26,7 +26,7 @@ import Testing
             try fileManager.copyItem(at: fixture, to: configURL)
         }
         let backupsURL = dir.appendingPathComponent("backups")
-        let sidecarURL = dir.appendingPathComponent("kara-rope/mappings.json")
+        let sidecarURL = dir.appendingPathComponent("karabiner-editor/mappings.json")
         let pipeline = ApplyPipeline(
             configStore: KarabinerConfigStore(configURL: configURL),
             sidecar: MappingSidecarStore(sidecarURL: sidecarURL),
@@ -56,7 +56,7 @@ import Testing
         #expect(try store.load() == sampleSet())
         // Managed rule in the file.
         let configStore = KarabinerConfigStore(configURL: env.configURL)
-        #expect(try configStore.currentManagedRuleDescription()?.hasPrefix("kara-rope:") == true)
+        #expect(try configStore.currentManagedRuleDescription()?.hasPrefix("karabiner-editor:") == true)
     }
 
     @Test func backupFailureAbortsEverything() throws {
@@ -130,7 +130,7 @@ import Testing
         var profile = profiles[1]
         var complex = profile["complex_modifications"] as? [String: Any] ?? [:]
         var rules = complex["rules"] as? [[String: Any]] ?? []
-        rules[0]["description"] = "kara-rope: managed mappings (edit with KaraRope, not by hand) [feedfeedfeedfeed]"
+        rules[0]["description"] = "karabiner-editor: managed mappings (edit with KarabinerEditor, not by hand) [feedfeedfeedfeed]"
         complex["rules"] = rules
         profile["complex_modifications"] = complex
         profiles[1] = profile
@@ -170,7 +170,7 @@ import Testing
     @Test func applyingEmptySetRemovesManagedRuleAndPreservesForeign() throws {
         let fileManager = FileManager.default
         let dir = fileManager.temporaryDirectory
-            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+            .appendingPathComponent("karabiner-editor-tests-\(UUID().uuidString)")
         try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
         let configURL = dir.appendingPathComponent("karabiner.json")
         let fixture = URL(fileURLWithPath: #filePath)
@@ -213,7 +213,7 @@ import Testing
     private func makeEnv() throws -> Env {
         let fileManager = FileManager.default
         let dir = fileManager.temporaryDirectory
-            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+            .appendingPathComponent("karabiner-editor-tests-\(UUID().uuidString)")
         try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
         let configURL = dir.appendingPathComponent("karabiner.json")
         let fixture = URL(fileURLWithPath: #filePath)
@@ -256,7 +256,7 @@ import Testing
         #expect(env.pipeline.availableBackups().count == 3)
     }
 
-    @Test func restoringPreKaraRopeBackupClearsMappings() throws {
+    @Test func restoringPreKarabinerEditorBackupClearsMappings() throws {
         let env = try makeEnv()
         try env.pipeline.apply(setA())
         // The only backup so far is the fixture state (no managed rule).

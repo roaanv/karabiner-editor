@@ -89,7 +89,7 @@ final class ApplyPipeline: Sendable {
         try set.validate()
         try backup.backUp()
         if set.mappings.allSatisfy(\.isEmpty) {
-            // Nothing mapped: leave karabiner.json as if KaraRope never wrote
+            // Nothing mapped: leave karabiner.json as if Karabiner Editor never wrote
             // to it, rather than an empty managed rule.
             try configStore.removeManagedRule()
         } else {

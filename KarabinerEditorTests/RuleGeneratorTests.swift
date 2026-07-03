@@ -3,7 +3,7 @@
 // rule description contract.
 import Foundation
 import Testing
-@testable import KaraRope
+@testable import KarabinerEditor
 
 @Suite struct RuleGeneratorTests {
     private func manipulators(for mappings: [KeyMapping]) -> [[String: Any]] {
@@ -54,7 +54,7 @@ import Testing
         let m = try #require(all.first)
         let to = try #require(m["to"] as? [[String: Any]])
         let setVar = try #require(to[0]["set_variable"] as? [String: Any])
-        #expect(setVar["name"] as? String == "kara_rope_layer")
+        #expect(setVar["name"] as? String == "karabiner_editor_layer")
         #expect(setVar["value"] as? Int == 1)
         let up = try #require(m["to_after_key_up"] as? [[String: Any]])
         let clearVar = try #require(up[0]["set_variable"] as? [String: Any])
@@ -63,7 +63,7 @@ import Testing
         #expect(alone[0]["key_code"] as? String == "spacebar")
         let conditions = try #require(m["conditions"] as? [[String: Any]])
         #expect(conditions[0]["type"] as? String == "variable_if")
-        #expect(conditions[0]["name"] as? String == "kara_rope_layer")
+        #expect(conditions[0]["name"] as? String == "karabiner_editor_layer")
         #expect(conditions[0]["value"] as? Int == 0)
     }
 
@@ -115,7 +115,7 @@ import Testing
         set.upsert(KeyMapping(layer: 0, keyCode: "a", tap: .key("b"), hold: nil))
         let rule = KarabinerRuleGenerator.managedRule(for: set)
         let description = rule["description"] as? String ?? ""
-        #expect(description.hasPrefix("kara-rope:"))
+        #expect(description.hasPrefix("karabiner-editor:"))
         #expect(description.hasSuffix("[\(set.contentHash)]"))
         #expect(KarabinerRuleGenerator.isManagedRule(rule))
         #expect(!KarabinerRuleGenerator.isManagedRule(["description": "space+hjkl → arrow keys"]))

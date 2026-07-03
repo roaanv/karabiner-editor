@@ -1,4 +1,4 @@
-name: KaraRope
+name: KarabinerEditor
 options:
   bundleIdPrefix: io.0112
   deploymentTarget:
@@ -7,28 +7,31 @@ settings:
   SWIFT_VERSION: "6.0"
   GENERATE_INFOPLIST_FILE: "YES"
 targets:
-  KaraRope:
+  KarabinerEditor:
     type: application
     platform: macOS
-    sources: [KaraRope]
+    sources: [KarabinerEditor]
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: io.0112.kararope
+      PRODUCT_BUNDLE_IDENTIFIER: io.0112.karabinereditor
+      PRODUCT_NAME: "Karabiner Editor"
+      PRODUCT_MODULE_NAME: KarabinerEditor
+      INFOPLIST_KEY_CFBundleDisplayName: "Karabiner Editor"
       ENABLE_APP_SANDBOX: "NO"
       CODE_SIGN_IDENTITY: "-"
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-  KaraRopeTests:
+  KarabinerEditorTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [KaraRopeTests]
+    sources: [KarabinerEditorTests]
     dependencies:
-      - target: KaraRope
+      - target: KarabinerEditor
     settings:
-      TEST_HOST: $(BUILT_PRODUCTS_DIR)/KaraRope.app/Contents/MacOS/KaraRope
+      TEST_HOST: $(BUILT_PRODUCTS_DIR)/Karabiner Editor.app/Contents/MacOS/Karabiner Editor
       BUNDLE_LOADER: $(TEST_HOST)
 schemes:
-  KaraRope:
+  KarabinerEditor:
     build:
       targets:
-        KaraRope: all
+        KarabinerEditor: all
     test:
-      targets: [KaraRopeTests]
+      targets: [KarabinerEditorTests]

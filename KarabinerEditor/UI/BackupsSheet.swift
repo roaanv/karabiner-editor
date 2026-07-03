@@ -1,6 +1,6 @@
 // Sheet listing the timestamped karabiner.json backups, newest first, with
 // restore. Restoring backs up the current config first (backups are never
-// deleted), then replaces the file and re-derives KaraRope's mappings from it.
+// deleted), then replaces the file and re-derives Karabiner Editor's mappings from it.
 import Foundation
 import SwiftUI
 
@@ -15,7 +15,7 @@ struct BackupsSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Configuration backups")
                 .font(.title3.weight(.semibold))
-            Text("A backup of karabiner.json is taken before every change. Restoring backs up the current config first, then replaces it with the selected version — KaraRope's mappings follow the restored file.")
+            Text("A backup of karabiner.json is taken before every change. Restoring backs up the current config first, then replaces it with the selected version — Karabiner Editor's mappings follow the restored file.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

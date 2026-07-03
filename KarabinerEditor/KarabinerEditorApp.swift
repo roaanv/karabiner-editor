@@ -4,17 +4,17 @@
 import SwiftUI
 
 @main
-struct KaraRopeApp: App {
+struct KarabinerEditorApp: App {
     private static let home = FileManager.default.homeDirectoryForCurrentUser
     private static let configURL = home.appendingPathComponent(".config/karabiner/karabiner.json")
-    private static let backupsURL = home.appendingPathComponent(".config/karabiner/kara-rope-backups")
-    private static let sidecarURL = home.appendingPathComponent(".config/kara-rope/mappings.json")
+    private static let backupsURL = home.appendingPathComponent(".config/karabiner/karabiner-editor-backups")
+    private static let sidecarURL = home.appendingPathComponent(".config/karabiner-editor/mappings.json")
 
     @State private var model = AppModel(pipeline: ApplyPipeline(
-        configStore: KarabinerConfigStore(configURL: KaraRopeApp.configURL),
-        sidecar: MappingSidecarStore(sidecarURL: KaraRopeApp.sidecarURL),
-        backup: BackupService(sourceURL: KaraRopeApp.configURL,
-                              backupDirectoryURL: KaraRopeApp.backupsURL)
+        configStore: KarabinerConfigStore(configURL: KarabinerEditorApp.configURL),
+        sidecar: MappingSidecarStore(sidecarURL: KarabinerEditorApp.sidecarURL),
+        backup: BackupService(sourceURL: KarabinerEditorApp.configURL,
+                              backupDirectoryURL: KarabinerEditorApp.backupsURL)
     ))
 
     var body: some Scene {

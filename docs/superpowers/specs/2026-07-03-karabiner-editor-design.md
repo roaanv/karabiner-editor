@@ -1,4 +1,4 @@
-# KaraRope — Design Spec
+# KarabinerEditor — Design Spec
 
 **Date:** 2026-07-03
 **Issue:** WS-186 "Build Karabiner UI"
@@ -12,7 +12,7 @@ and assigns what that key does when **tapped** and when **held** — including
 activating **layers** (hold Space → I/J/K/L become arrows) and launching
 applications. The app edits the Karabiner-Elements configuration
 (`~/.config/karabiner/karabiner.json`); Karabiner-Elements itself does all the
-event processing, so KaraRope needs no input-monitoring permissions.
+event processing, so KarabinerEditor needs no input-monitoring permissions.
 
 ## Decisions locked with the user (WS-186 comments)
 
@@ -72,7 +72,7 @@ Validation invariants (enforced in domain, surfaced in UI):
 
 ### Source of truth: sidecar file
 
-`~/.config/kara-rope/mappings.json` (a `MappingSet`) is the app's source of
+`~/.config/karabiner-editor/mappings.json` (a `MappingSet`) is the app's source of
 truth. `karabiner.json` receives a **generated block** derived from it on every
 Apply. Rationale: the app never needs to reverse-engineer arbitrary
 manipulators; parsing hand-written rules back into UI state is exactly the
@@ -81,13 +81,13 @@ fragile path we ruled out with decision 1a.
 Drift handling: the generated block carries the sidecar's content hash in its
 rule description suffix. On launch, if the block in `karabiner.json` doesn't
 match what the current sidecar generates, show a non-blocking notice with one
-action: "Regenerate from KaraRope's mappings" (hand-editing the generated block
+action: "Regenerate from KarabinerEditor's mappings" (hand-editing the generated block
 is documented as unsupported).
 
 ### Karabiner translation (`KarabinerRuleGenerator`)
 
 All generated manipulators live in **one rule** whose description is
-`kara-rope: managed mappings (edit with KaraRope, not by hand) [hash]`. One
+`karabiner-editor: managed mappings (edit with KarabinerEditor, not by hand) [hash]`. One
 rule keeps manipulator ordering fully under our control and makes
 find-and-replace trivial and safe.
 
@@ -97,13 +97,13 @@ Idioms (all `"type": "basic"`, `from.modifiers.optional: ["any"]`):
 - **Tap + hold (non-layer):** `to_if_alone: [tap events]`,
   `to_if_held_down: [hold events]`. Karabiner default thresholds; no
   `parameters` emitted in v1.
-- **Hold = layer n (single shared int variable `kara_rope_layer`):**
-  `to: [set_variable kara_rope_layer = n]`,
-  `to_after_key_up: [set_variable kara_rope_layer = 0]`,
+- **Hold = layer n (single shared int variable `karabiner_editor_layer`):**
+  `to: [set_variable karabiner_editor_layer = n]`,
+  `to_after_key_up: [set_variable karabiner_editor_layer = 0]`,
   `to_if_alone: [tap events, default = the key itself]`,
-  guarded by `variable_if kara_rope_layer == 0`. One int variable means two
+  guarded by `variable_if karabiner_editor_layer == 0`. One int variable means two
   layers can never be active simultaneously.
-- **Key on layer n > 0:** `conditions: [variable_if kara_rope_layer == n]` →
+- **Key on layer n > 0:** `conditions: [variable_if karabiner_editor_layer == n]` →
   `to: [action events]`.
 - **Action events:** key → `{key_code}`; modifier → one `{key_code}` per
   modifier (e.g. `left_shift`); shortcut → `{key_code, modifiers: [...]}`;
@@ -114,7 +114,7 @@ manipulators first (layers 5 → 1), then layer-0 manipulators, layer triggers
 last within layer 0.
 
 **Rule placement:** the managed rule is inserted at the **top** of
-`complex_modifications.rules`, so KaraRope mappings take precedence over
+`complex_modifications.rules`, so KarabinerEditor mappings take precedence over
 hand-written rules that grab the same key (e.g. the existing
 "space+hjkl → arrow keys" rule vs a new Space layer trigger). This precedence
 is documented in the README. Foreign rules keep their existing relative order
@@ -126,14 +126,14 @@ below it. (v2: surface per-key conflict badges.)
   for the whole file — unknown/foreign content must round-trip node-for-node.
 - Writes: re-read the file immediately before writing (so external edits made
   while the app is open are not clobbered), replace only the managed rule
-  (matched by the `kara-rope:` description prefix) in the selected profile,
+  (matched by the `karabiner-editor:` description prefix) in the selected profile,
   serialize pretty-printed with sorted keys (mirrors Karabiner's own output),
   write atomically (temp file + rename). Karabiner watches the file and
   reloads automatically — no signal needed.
 - Profile: the profile with `"selected": true`; if none is marked selected,
   fall back to the first profile.
 - **Backups:** before every write, copy the current file to
-  `~/.config/karabiner/kara-rope-backups/karabiner-<UTC timestamp>.json`.
+  `~/.config/karabiner/karabiner-editor-backups/karabiner-<UTC timestamp>.json`.
   Backups are never pruned by the app.
 - **Never write over a file we could not parse.** Parse failure → app enters
   read-only state with an explanatory alert.
@@ -194,8 +194,8 @@ seconds after Apply (its file watcher reloads).
 
 ## Project conventions
 
-- Repo: this repo (`kara-rope`). App name **KaraRope**, bundle id
-  `io.0112.kararope`.
+- Repo: this repo (`karabiner-editor`). App name **KarabinerEditor**, bundle id
+  `io.0112.karabinereditor`.
 - xcodegen `project.yml` (`.xcodeproj` not committed), Makefile with `setup`
   (xcodegen), `build`, `run`, `test`, `deploy` (copy Release build to
   `/Applications`) targets, `changelog.md`.

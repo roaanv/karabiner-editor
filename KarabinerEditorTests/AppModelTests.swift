@@ -2,14 +2,14 @@
 // apply/revert/regenerate intents over a temp-dir pipeline.
 import Foundation
 import Testing
-@testable import KaraRope
+@testable import KarabinerEditor
 
 @MainActor
 @Suite struct AppModelTests {
     private func makeModel(config: Bool = true) throws -> AppModel {
         let fileManager = FileManager.default
         let dir = fileManager.temporaryDirectory
-            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+            .appendingPathComponent("karabiner-editor-tests-\(UUID().uuidString)")
         try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
         let configURL = dir.appendingPathComponent("karabiner.json")
         if config {
@@ -109,7 +109,7 @@ import Testing
     @Test func refreshPicksUpExternalConfigEditsAndDropsUnsavedEdits() throws {
         let fileManager = FileManager.default
         let dir = fileManager.temporaryDirectory
-            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+            .appendingPathComponent("karabiner-editor-tests-\(UUID().uuidString)")
         try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
         let configURL = dir.appendingPathComponent("karabiner.json")
         let fixture = URL(fileURLWithPath: #filePath)
@@ -168,7 +168,7 @@ import Testing
     private func makeModel() throws -> AppModel {
         let fileManager = FileManager.default
         let dir = fileManager.temporaryDirectory
-            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+            .appendingPathComponent("karabiner-editor-tests-\(UUID().uuidString)")
         try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
         let configURL = dir.appendingPathComponent("karabiner.json")
         let pipeline = ApplyPipeline(
@@ -201,7 +201,7 @@ import Testing
     private func makeModel() throws -> AppModel {
         let fileManager = FileManager.default
         let dir = fileManager.temporaryDirectory
-            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+            .appendingPathComponent("karabiner-editor-tests-\(UUID().uuidString)")
         try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
         let configURL = dir.appendingPathComponent("karabiner.json")
         let fixture = URL(fileURLWithPath: #filePath)

@@ -1,5 +1,5 @@
 // Deterministic translation of a MappingSet into the single Karabiner-Elements
-// rule KaraRope manages. Pure functions over JSON trees ([String: Any]) so the
+// rule Karabiner Editor manages. Pure functions over JSON trees ([String: Any]) so the
 // output can be spliced into karabiner.json without typed re-serialization.
 //
 // Manipulator order matters (Karabiner is first-match-wins): layer-conditioned
@@ -8,18 +8,20 @@
 import Foundation
 
 enum KarabinerRuleGenerator {
-    static let descriptionPrefix = "kara-rope:"
-    static let layerVariable = "kara_rope_layer"
+    static let descriptionPrefix = "karabiner-editor:"
+    static let legacyDescriptionPrefix = "kara" + "-rope:"
+    static let layerVariable = "karabiner_editor_layer"
 
     static func managedRule(for set: MappingSet) -> [String: Any] {
         [
-            "description": "\(descriptionPrefix) managed mappings (edit with KaraRope, not by hand) [\(set.contentHash)]",
+            "description": "\(descriptionPrefix) managed mappings (edit with Karabiner Editor, not by hand) [\(set.contentHash)]",
             "manipulators": orderedMappings(set).map(manipulator(for:)),
         ]
     }
 
     static func isManagedRule(_ rule: [String: Any]) -> Bool {
-        (rule["description"] as? String)?.hasPrefix(descriptionPrefix) ?? false
+        guard let description = rule["description"] as? String else { return false }
+        return description.hasPrefix(descriptionPrefix) || description.hasPrefix(legacyDescriptionPrefix)
     }
 
     // MARK: - Ordering

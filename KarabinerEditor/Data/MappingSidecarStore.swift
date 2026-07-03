@@ -1,5 +1,5 @@
 // Persistence for the app's source of truth: the MappingSet sidecar at
-// ~/.config/kara-rope/mappings.json. karabiner.json is generated from this,
+// ~/.config/karabiner-editor/mappings.json. karabiner.json is generated from this,
 // never the other way around.
 import Foundation
 

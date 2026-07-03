@@ -41,7 +41,7 @@ struct ContentView: View {
                     Label("Refresh", systemImage: "arrow.clockwise")
                 }
                 .keyboardShortcut("r")
-                .help("Reload karabiner.json and KaraRope's mappings from disk (⌘R)")
+                .help("Reload karabiner.json and Karabiner Editor's mappings from disk (⌘R)")
 
                 Button {
                     showingBackups = true
@@ -62,7 +62,7 @@ struct ContentView: View {
                 }
                 .disabled(!model.isDirty || model.readOnly || model.configMissing)
                 .keyboardShortcut("s")
-                .help("Back up karabiner.json, then write the KaraRope rule (⌘S)")
+                .help("Back up karabiner.json, then write the Karabiner Editor rule (⌘S)")
             }
         }
         .alert(
@@ -88,7 +88,7 @@ struct ContentView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("You have unapplied changes in KaraRope. Reloading picks up edits made in other tools but discards your unapplied changes.")
+            Text("You have unapplied changes in Karabiner Editor. Reloading picks up edits made in other tools but discards your unapplied changes.")
         }
     }
 
@@ -105,9 +105,9 @@ struct ContentView: View {
                     }
                 }
                 if model.drifted {
-                    banner("karabiner.json doesn't match KaraRope's last-applied mappings (edited outside the app?).",
+                    banner("karabiner.json doesn't match Karabiner Editor's last-applied mappings (edited outside the app?).",
                            color: .yellow) {
-                        Button("Regenerate from KaraRope's mappings") { model.regenerateFromSidecar() }
+                        Button("Regenerate from Karabiner Editor's mappings") { model.regenerateFromSidecar() }
                     }
                 }
 
@@ -138,7 +138,7 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
             Text("Karabiner-Elements not found")
                 .font(.title2.weight(.semibold))
-            Text("KaraRope edits ~/.config/karabiner/karabiner.json, which doesn't exist yet. Install and launch Karabiner-Elements first — it creates the file and does the actual key remapping.")
+            Text("Karabiner Editor edits ~/.config/karabiner/karabiner.json, which doesn't exist yet. Install and launch Karabiner-Elements first — it creates the file and does the actual key remapping.")
                 .frame(maxWidth: 420)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)

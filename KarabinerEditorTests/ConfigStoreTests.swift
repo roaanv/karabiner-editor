@@ -2,7 +2,7 @@
 // must preserve all foreign rules and unknown fields node-for-node.
 import Foundation
 import Testing
-@testable import KaraRope
+@testable import KarabinerEditor
 
 @Suite struct ConfigStoreTests {
     private let fileManager = FileManager.default
@@ -16,7 +16,7 @@ import Testing
     /// Copies the fixture into a fresh temp dir and returns the copy's URL.
     private func makeConfigCopy() throws -> URL {
         let dir = fileManager.temporaryDirectory
-            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+            .appendingPathComponent("karabiner-editor-tests-\(UUID().uuidString)")
         try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
         let target = dir.appendingPathComponent("karabiner.json")
         try fileManager.copyItem(at: fixtureURL(), to: target)
@@ -55,8 +55,8 @@ import Testing
         try store.write(managedRule: sampleManagedRule())
         let foreign = try store.load()
         #expect(foreign.count == 3)
-        #expect(!foreign.contains { $0.description.hasPrefix("kara-rope:") })
-        #expect(try store.currentManagedRuleDescription()?.hasPrefix("kara-rope:") == true)
+        #expect(!foreign.contains { $0.description.hasPrefix("karabiner-editor:") })
+        #expect(try store.currentManagedRuleDescription()?.hasPrefix("karabiner-editor:") == true)
     }
 
     @Test func writePreservesForeignContentNodeForNode() throws {
@@ -82,6 +82,31 @@ import Testing
         let writtenSelected = (written["profiles"] as? [[String: Any]])?[1] ?? [:]
         let parameters = (writtenSelected["complex_modifications"] as? [String: Any])?["parameters"] as? [String: Any]
         #expect(parameters?["basic.to_if_alone_timeout_milliseconds"] as? Int == 1000)
+    }
+
+    @Test func writeReplacesLegacyManagedRule() throws {
+        let url = try makeConfigCopy()
+        var root = try parse(url)
+        var profiles = root["profiles"] as? [[String: Any]] ?? []
+        var selected = profiles[1]
+        var complex = selected["complex_modifications"] as? [String: Any] ?? [:]
+        var rules = complex["rules"] as? [[String: Any]] ?? []
+        rules.insert([
+            "description": "kara" + "-rope: managed mappings (edit with " + "Kara" + "Rope, not by hand) [legacy]",
+            "manipulators": [],
+        ], at: 0)
+        complex["rules"] = rules
+        selected["complex_modifications"] = complex
+        profiles[1] = selected
+        root["profiles"] = profiles
+        try JSONSerialization.data(withJSONObject: root).write(to: url)
+
+        let store = KarabinerConfigStore(configURL: url)
+        try store.write(managedRule: sampleManagedRule())
+
+        let writtenRules = selectedRules(of: try parse(url))
+        #expect(writtenRules.filter(KarabinerRuleGenerator.isManagedRule).count == 1)
+        #expect((writtenRules[0]["description"] as? String)?.hasPrefix("karabiner-editor:") == true)
     }
 
     @Test func writeTwiceReplacesNotDuplicates() throws {

@@ -2,11 +2,11 @@
 // and MappingSidecarStore (round-trip, fresh-install default).
 import Foundation
 import Testing
-@testable import KaraRope
+@testable import KarabinerEditor
 
 private func makeTempDir() throws -> URL {
     let url = FileManager.default.temporaryDirectory
-        .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+        .appendingPathComponent("karabiner-editor-tests-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     return url
 }

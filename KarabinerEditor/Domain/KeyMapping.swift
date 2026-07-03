@@ -48,8 +48,8 @@ extension KeyMapping {
     }
 }
 
-/// The full set of KaraRope-managed mappings. Persisted verbatim to
-/// ~/.config/kara-rope/mappings.json; karabiner.json is generated from it.
+/// The full set of Karabiner Editor-managed mappings. Persisted verbatim to
+/// ~/.config/karabiner-editor/mappings.json; karabiner.json is generated from it.
 struct MappingSet: Equatable, Codable, Sendable {
     var version: Int = 1
     var mappings: [KeyMapping] = []

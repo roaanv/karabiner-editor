@@ -2,7 +2,7 @@
 // static keyboard layout table.
 import Foundation
 import Testing
-@testable import KaraRope
+@testable import KarabinerEditor
 
 @Test func scaffoldSanity() {
     #expect(1 + 1 == 2)

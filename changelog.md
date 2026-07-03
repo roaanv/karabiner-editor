@@ -1,14 +1,14 @@
 # Changelog
 
-All notable changes to KaraRope are documented in this file.
+All notable changes to Karabiner Editor are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
 ## [Unreleased]
 
 ### Added
 - App icon: the Karabiner-Elements keyboard/carabiner artwork with a white
-  pencil badge in the corner to signal KaraRope's role as the config editor.
-  Wired into the Xcode project via `KaraRope/Assets.xcassets/AppIcon.appiconset`
+  pencil badge in the corner to signal Karabiner Editor's role as the config editor.
+  Wired into the Xcode project via `KarabinerEditor/Assets.xcassets/AppIcon.appiconset`
   and `ASSETCATALOG_COMPILER_APPICON_NAME` in `project.yml`.
 
 ## [0.1.5] - 2026-07-04
@@ -39,7 +39,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 ### Added
 - Backups browser (toolbar clock icon): lists every timestamped backup, newest
   first, and restores a selected version. Restoring backs up the current
-  config first and re-derives KaraRope's mappings from the restored file
+  config first and re-derives Karabiner Editor's mappings from the restored file
   (works even when the current config is unparseable).
 - Combo mappings: a "When pressed with" ⇧⌃⌥⌘ selector on the editor maps a
   key combination instead of the bare key (e.g. ⌘' → ⌃B); the bare key keeps
@@ -60,7 +60,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 ## [0.1.2] - 2026-07-03
 
 ### Added
-- Refresh toolbar button (⌘R) that reloads `karabiner.json` and KaraRope's
+- Refresh toolbar button (⌘R) that reloads `karabiner.json` and Karabiner Editor's
   mappings from disk, for picking up edits made in other tools. Asks for
   confirmation first when there are unapplied changes.
 
@@ -88,14 +88,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 - Per-key actions: Key, Modifier, Layer, Shortcut, Application launch,
   configured separately for tap and hold.
 - Deterministic Karabiner rule generation: one namespaced managed rule
-  (`kara-rope: …`) inserted at the top of the selected profile's
-  `complex_modifications.rules`; layers via a single `kara_rope_layer`
+  (`karabiner-editor: …`) inserted at the top of the selected profile's
+  `complex_modifications.rules`; layers via a single `karabiner_editor_layer`
   variable.
 - Hand-written Karabiner rules preserved node-for-node and listed read-only
   in the sidebar.
-- Sidecar source of truth at `~/.config/kara-rope/mappings.json` with drift
+- Sidecar source of truth at `~/.config/karabiner-editor/mappings.json` with drift
   detection and one-click regeneration.
-- Timestamped, never-pruned backups to `~/.config/karabiner/kara-rope-backups/`
+- Timestamped, never-pruned backups to `~/.config/karabiner/karabiner-editor-backups/`
   as a hard precondition of every write; atomic writes; read-only mode for
   unparseable configs; onboarding screen when Karabiner-Elements is missing.
 - Clearing all mappings removes the managed rule entirely.

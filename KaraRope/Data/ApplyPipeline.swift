@@ -49,7 +49,13 @@ final class ApplyPipeline: Sendable {
     func apply(_ set: MappingSet) throws {
         try set.validate()
         try backup.backUp()
-        try configStore.write(managedRule: KarabinerRuleGenerator.managedRule(for: set))
+        if set.mappings.allSatisfy(\.isEmpty) {
+            // Nothing mapped: leave karabiner.json as if KaraRope never wrote
+            // to it, rather than an empty managed rule.
+            try configStore.removeManagedRule()
+        } else {
+            try configStore.write(managedRule: KarabinerRuleGenerator.managedRule(for: set))
+        }
         try sidecar.save(set)
     }
 }

@@ -141,3 +141,40 @@ import Testing
         #expect(!state.readOnly)
     }
 }
+
+// MARK: - Empty-set apply (clearing all mappings)
+
+@Suite struct EmptySetApplyTests {
+    @Test func applyingEmptySetRemovesManagedRuleAndPreservesForeign() throws {
+        let fileManager = FileManager.default
+        let dir = fileManager.temporaryDirectory
+            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+        let configURL = dir.appendingPathComponent("karabiner.json")
+        let fixture = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/karabiner-foreign.json")
+        try fileManager.copyItem(at: fixture, to: configURL)
+        let pipeline = ApplyPipeline(
+            configStore: KarabinerConfigStore(configURL: configURL),
+            sidecar: MappingSidecarStore(sidecarURL: dir.appendingPathComponent("mappings.json")),
+            backup: BackupService(sourceURL: configURL,
+                                  backupDirectoryURL: dir.appendingPathComponent("backups"))
+        )
+        let original = try JSONSerialization.jsonObject(with: Data(contentsOf: configURL)) as? [String: Any]
+
+        var set = MappingSet()
+        set.upsert(KeyMapping(layer: 0, keyCode: "f", tap: nil, hold: .modifier([.command])))
+        try pipeline.apply(set)
+        let store = KarabinerConfigStore(configURL: configURL)
+        #expect(try store.currentManagedRuleDescription() != nil)
+
+        try pipeline.apply(MappingSet())
+        #expect(try store.currentManagedRuleDescription() == nil)
+        // Foreign content is back to the original, node-for-node.
+        let final = try JSONSerialization.jsonObject(with: Data(contentsOf: configURL)) as? [String: Any]
+        #expect(NSDictionary(dictionary: final ?? [:]) == NSDictionary(dictionary: original ?? [:]))
+        // No drift reported afterwards.
+        #expect(!pipeline.loadState().drifted)
+    }
+}

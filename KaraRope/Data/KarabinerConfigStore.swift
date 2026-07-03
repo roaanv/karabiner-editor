@@ -62,6 +62,30 @@ final class KarabinerConfigStore: Sendable {
         try writeAtomically(data)
     }
 
+    /// Removes the managed rule (if present), leaving the config as if KaraRope
+    /// had never written to it. Foreign content is preserved node-for-node.
+    func removeManagedRule() throws {
+        var root = try readRoot()
+        guard var profiles = root["profiles"] as? [[String: Any]], !profiles.isEmpty else {
+            throw ConfigStoreError.noProfiles
+        }
+        let index = selectedIndex(in: profiles)
+        var profile = profiles[index]
+        guard var complex = profile["complex_modifications"] as? [String: Any],
+              var ruleList = complex["rules"] as? [[String: Any]],
+              ruleList.contains(where: KarabinerRuleGenerator.isManagedRule) else {
+            return // nothing to remove
+        }
+        ruleList.removeAll(where: KarabinerRuleGenerator.isManagedRule)
+        complex["rules"] = ruleList
+        profile["complex_modifications"] = complex
+        profiles[index] = profile
+        root["profiles"] = profiles
+
+        let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
+        try writeAtomically(data)
+    }
+
     // MARK: - Internals
 
     private func readRoot() throws -> [String: Any] {

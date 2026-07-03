@@ -12,6 +12,7 @@ final class AppModel {
     }
 
     private let pipeline: ApplyPipeline
+    private let appCatalog: any AppCatalog
 
     private(set) var mappings = MappingSet()
     private(set) var savedMappings = MappingSet()
@@ -26,8 +27,9 @@ final class AppModel {
 
     var isDirty: Bool { mappings != savedMappings }
 
-    init(pipeline: ApplyPipeline) {
+    init(pipeline: ApplyPipeline, appCatalog: any AppCatalog = SystemAppCatalog()) {
         self.pipeline = pipeline
+        self.appCatalog = appCatalog
     }
 
     func loadOnLaunch() {
@@ -66,6 +68,17 @@ final class AppModel {
         case .application(_, let name):
             name
         }
+    }
+
+    /// Layers a hold action may activate: only from the base layer, and only
+    /// in the hold phase (spec: no layer chaining, no layer-as-tap).
+    func availableLayerTargets(phase: Phase) -> [Int] {
+        phase == .hold && selectedLayer == 0 ? Array(1...5) : []
+    }
+
+    /// Launchable applications for the Application action picker.
+    func installedApplications() -> [AppInfo] {
+        appCatalog.apps()
     }
 
     // MARK: - Intents

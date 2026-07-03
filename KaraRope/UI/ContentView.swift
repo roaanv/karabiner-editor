@@ -8,14 +8,18 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 16) {
             KeyboardView(model: model)
-            if let selectedKey = model.selectedKey {
-                // Placeholder until the ActionEditorPanel lands in Task 10.
-                Text("Selected: \(KeyboardLayout.legend(for: selectedKey))")
-                    .font(.headline)
-            } else {
-                Text("Click a key to configure it")
-                    .foregroundStyle(.secondary)
+            Divider()
+            Group {
+                if let selectedKey = model.selectedKey {
+                    ActionEditorPanel(model: model, keyCode: selectedKey)
+                        .id("\(selectedKey)-\(model.selectedLayer)")
+                } else {
+                    Text("Click a key to configure it")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                }
             }
+            .frame(minHeight: 170, alignment: .topLeading)
         }
         .padding(20)
         .toolbar {

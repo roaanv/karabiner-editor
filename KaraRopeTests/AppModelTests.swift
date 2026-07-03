@@ -111,3 +111,43 @@ import Testing
         #expect(model.configMissing)
     }
 }
+
+// MARK: - Editor-supporting helpers (Task 10)
+
+@MainActor
+@Suite struct AppModelEditorHelperTests {
+    struct StubCatalog: AppCatalog {
+        func apps() -> [AppInfo] {
+            [AppInfo(bundleID: "com.example.one", name: "One"),
+             AppInfo(bundleID: "com.example.two", name: "Two")]
+        }
+    }
+
+    private func makeModel() throws -> AppModel {
+        let fileManager = FileManager.default
+        let dir = fileManager.temporaryDirectory
+            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+        let configURL = dir.appendingPathComponent("karabiner.json")
+        let pipeline = ApplyPipeline(
+            configStore: KarabinerConfigStore(configURL: configURL),
+            sidecar: MappingSidecarStore(sidecarURL: dir.appendingPathComponent("mappings.json")),
+            backup: BackupService(sourceURL: configURL,
+                                  backupDirectoryURL: dir.appendingPathComponent("backups"))
+        )
+        return AppModel(pipeline: pipeline, appCatalog: StubCatalog())
+    }
+
+    @Test func layerTargetsOnlyForHoldOnBaseLayer() throws {
+        let model = try makeModel()
+        #expect(model.availableLayerTargets(phase: .hold) == [1, 2, 3, 4, 5])
+        #expect(model.availableLayerTargets(phase: .tap) == [])
+        model.selectedLayer = 2
+        #expect(model.availableLayerTargets(phase: .hold) == [])
+    }
+
+    @Test func installedApplicationsComeFromInjectedCatalog() throws {
+        let model = try makeModel()
+        #expect(model.installedApplications().map(\.name) == ["One", "Two"])
+    }
+}

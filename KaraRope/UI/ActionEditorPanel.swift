@@ -32,13 +32,10 @@ struct ActionEditorPanel: View {
         return phase == .tap ? mapping?.tap : mapping?.hold
     }
 
-    private var visibleKinds: [ActionKind] {
-        var kinds = ActionKind.allCases
-        if model.availableLayerTargets(phase: phase).isEmpty {
-            kinds.removeAll { $0 == .layer }
-        }
-        return kinds
-    }
+    // Every action type is always listed — hiding Layer when it didn't apply
+    // made users think the feature was gone (WS-186). The Layer pane explains
+    // and offers one-click navigation when it isn't applicable here.
+    private var visibleKinds: [ActionKind] { ActionKind.allCases }
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -80,9 +77,9 @@ struct ActionEditorPanel: View {
         VStack(spacing: 2) {
             ForEach(visibleKinds) { entry in
                 Button {
-                    if entry == .defaultBehavior, currentAction != nil {
-                        select(nil) // Default = the key's normal behavior
-                    }
+                    // Selecting a row only switches the pane. Clearing an
+                    // action is an explicit button in the Default pane — a
+                    // bare row click must never destroy a mapping.
                     kind = entry
                 } label: {
                     HStack {
@@ -138,14 +135,24 @@ struct ActionEditorPanel: View {
     private var kindContent: some View {
         switch kind {
         case .defaultBehavior:
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(phase == .tap
                     ? "Configure what happens when you quickly press and release this key."
                     : "Configure what happens when you press and hold this key.")
                     .foregroundStyle(.secondary)
-                Text("The key currently behaves normally on \(phase == .tap ? "tap" : "hold"). Pick an action type on the left to remap it.")
-                    .font(.callout)
-                    .foregroundStyle(.tertiary)
+                if let action = currentAction {
+                    HStack(spacing: 8) {
+                        Text("Currently assigned: \(model.label(for: action))")
+                            .font(.callout)
+                        Button("Clear this action", role: .destructive) {
+                            select(nil)
+                        }
+                    }
+                } else {
+                    Text("The key currently behaves normally on \(phase == .tap ? "tap" : "hold"). Pick an action type on the left to remap it.")
+                        .font(.callout)
+                        .foregroundStyle(.tertiary)
+                }
             }
         case .key:
             keyList { select(.key($0)) } isSelected: { code in
@@ -156,17 +163,34 @@ struct ActionEditorPanel: View {
                 select(modifiers.isEmpty ? nil : .modifier(orderedModifiers(modifiers)))
             }
         case .layer:
-            HStack(spacing: 8) {
-                ForEach(model.availableLayerTargets(phase: phase), id: \.self) { target in
-                    Button("Layer \(target)") {
-                        select(.layer(target))
+            if model.availableLayerTargets(phase: phase).isEmpty {
+                // Not applicable here — explain and offer one-click navigation
+                // instead of hiding the feature.
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Activating a layer is a Hold action on a Layer 0 key (e.g. hold Space → Layer 1).")
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        if phase != .hold {
+                            Button("Switch to Hold") { phase = .hold }
+                        }
+                        if model.selectedLayer != 0 {
+                            Button("Go to Layer 0") { model.selectedLayer = 0 }
+                        }
                     }
-                    .buttonStyle(.bordered)
-                    .tint(currentAction == .layer(target) ? .accentColor : .secondary)
                 }
-                Text("Hold to activate the layer; tap keeps the key's normal output.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(model.availableLayerTargets(phase: phase), id: \.self) { target in
+                        Button("Layer \(target)") {
+                            select(.layer(target))
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(currentAction == .layer(target) ? .accentColor : .secondary)
+                    }
+                    Text("Hold to activate the layer; tap keeps the key's normal output.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         case .shortcut:
             VStack(alignment: .leading, spacing: 8) {
@@ -280,9 +304,9 @@ struct ActionEditorPanel: View {
         case nil:
             // Sticky: keep the chosen action type so mapping several keys in
             // a row doesn't bounce back to Default after each key switch.
-            if kind == .layer, model.availableLayerTargets(phase: phase).isEmpty {
-                kind = .defaultBehavior
-            }
+            // (An unavailable Layer pane now shows guidance instead of
+            // being reset away.)
+            break
         }
         if case .shortcut = currentAction {} else if kind != .shortcut { shortcutModifiers = [] }
         fromModifiers = Set(model.mapping(for: keyCode)?.fromModifiers ?? [])

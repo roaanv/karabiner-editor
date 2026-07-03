@@ -3,6 +3,18 @@
 All notable changes to KaraRope are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
+## [0.1.4] - 2026-07-03
+
+### Fixed
+- The Layer action type is always listed in the editor (between Modifier and
+  Shortcut). When it doesn't apply — tap phase, or a non-zero layer selected —
+  the pane explains why and offers one-click "Switch to Hold" / "Go to
+  Layer 0" navigation instead of hiding the feature entirely.
+- Clicking the "Default" row no longer clears the phase's action instantly.
+  Rows only switch panes; clearing is now an explicit "Clear this action"
+  button in the Default pane, preventing accidental loss of mappings while
+  browsing.
+
 ## [0.1.3] - 2026-07-03
 
 ### Added

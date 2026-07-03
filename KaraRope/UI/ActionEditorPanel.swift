@@ -129,35 +129,10 @@ struct ActionEditorPanel: View {
     private func keyList(select: @escaping (KeyCode) -> Void,
                          isSelected: @escaping (KeyCode) -> Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextField("Search keys", text: $searchText)
+            TextField("Search keys — matches light up", text: $searchText)
                 .textFieldStyle(.roundedBorder)
-                .frame(width: 220)
-            ScrollView(.horizontal) {
-                LazyHGrid(rows: [GridItem(.fixed(26)), GridItem(.fixed(26)), GridItem(.fixed(26))],
-                          spacing: 6) {
-                    ForEach(filteredKeys) { key in
-                        Button {
-                            select(key.keyCode)
-                        } label: {
-                            Text(key.legend)
-                                .font(.system(size: 11))
-                                .frame(minWidth: 34)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(isSelected(key.keyCode) ? .accentColor : .secondary)
-                    }
-                }
-            }
-            .frame(height: 96)
-        }
-    }
-
-    private var filteredKeys: [LayoutKey] {
-        let all = KeyboardLayout.ansiUSMacLaptop.flatMap { $0 }
-        guard !searchText.isEmpty else { return all }
-        return all.filter {
-            $0.legend.localizedCaseInsensitiveContains(searchText)
-                || $0.keyCode.localizedCaseInsensitiveContains(searchText)
+                .frame(width: 240)
+            MiniKeyPicker(searchText: searchText, isSelected: isSelected, onSelect: select)
         }
     }
 
@@ -255,5 +230,56 @@ struct ActionEditorPanel: View {
               let bundle = Bundle(url: url), let bundleID = bundle.bundleIdentifier else { return }
         select(.application(bundleID: bundleID,
                             name: url.deletingPathExtension().lastPathComponent))
+    }
+}
+
+/// A compact keyboard-shaped picker for choosing an *output* key. Same layout
+/// table as the main keyboard at roughly half scale, so it always fits the
+/// window; search dims non-matching keys instead of removing them.
+private struct MiniKeyPicker: View {
+    let searchText: String
+    let isSelected: (KeyCode) -> Bool
+    let onSelect: (KeyCode) -> Void
+
+    private static let unit: CGFloat = 28
+    private static let spacing: CGFloat = 3
+    private static let keyHeight: CGFloat = 24
+
+    var body: some View {
+        VStack(spacing: Self.spacing) {
+            ForEach(Array(KeyboardLayout.ansiUSMacLaptop.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: Self.spacing) {
+                    ForEach(row) { key in
+                        keyCap(key)
+                    }
+                }
+            }
+        }
+    }
+
+    private func keyCap(_ key: LayoutKey) -> some View {
+        let selected = isSelected(key.keyCode)
+        return Button {
+            onSelect(key.keyCode)
+        } label: {
+            Text(key.legend)
+                .font(.system(size: 9))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(width: Self.unit * key.widthUnits + Self.spacing * (key.widthUnits - 1),
+                       height: Self.keyHeight)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(selected ? Color.accentColor.opacity(0.35) : Color.primary.opacity(0.06))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 4)
+                        .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.12))
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 4))
+        }
+        .buttonStyle(.plain)
+        .opacity(key.matches(searchText) ? 1 : 0.25)
+        .help(key.legend)
     }
 }

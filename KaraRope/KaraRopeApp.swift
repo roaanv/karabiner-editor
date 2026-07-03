@@ -26,5 +26,6 @@ struct KaraRopeApp: App {
                     model.loadOnLaunch()
                 }
         }
+        .defaultSize(width: 1220, height: 800)
     }
 }

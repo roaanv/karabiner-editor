@@ -14,6 +14,9 @@ struct ContentView: View {
         } detail: {
             detail
         }
+        // Keep the window at least as large as the fixed-size keyboard plus
+        // the editor panel, so keys can never clip off-screen.
+        .frame(minWidth: 1150, minHeight: 720)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("Layer", selection: $model.selectedLayer) {
@@ -84,7 +87,7 @@ struct ContentView: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
-                .frame(minHeight: 170, alignment: .topLeading)
+                .frame(minHeight: 260, alignment: .topLeading)
                 .disabled(model.readOnly)
             }
             .padding(20)

@@ -7,6 +7,8 @@ struct ContentView: View {
     @Bindable var model: AppModel
     let info: SidebarInfo
 
+    @State private var confirmingRefresh = false
+
     var body: some View {
         NavigationSplitView {
             ForeignRulesSidebar(model: model, info: info)
@@ -28,6 +30,18 @@ struct ContentView: View {
                 .disabled(model.configMissing)
             }
             ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    if model.isDirty {
+                        confirmingRefresh = true
+                    } else {
+                        model.loadOnLaunch()
+                    }
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
+                .keyboardShortcut("r")
+                .help("Reload karabiner.json and KaraRope's mappings from disk (⌘R)")
+
                 Button("Revert") {
                     model.revert()
                 }
@@ -53,6 +67,17 @@ struct ContentView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.lastError ?? "")
+        }
+        .confirmationDialog(
+            "Reload configuration from disk?",
+            isPresented: $confirmingRefresh
+        ) {
+            Button("Reload and Discard My Changes", role: .destructive) {
+                model.loadOnLaunch()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You have unapplied changes in KaraRope. Reloading picks up edits made in other tools but discards your unapplied changes.")
         }
     }
 
@@ -87,7 +112,7 @@ struct ContentView: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
-                .frame(minHeight: 260, alignment: .topLeading)
+                .frame(minHeight: 290, alignment: .topLeading)
                 .disabled(model.readOnly)
             }
             .padding(20)

@@ -3,6 +3,20 @@
 All notable changes to KaraRope are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
+## [0.1.2] - 2026-07-03
+
+### Added
+- Refresh toolbar button (⌘R) that reloads `karabiner.json` and KaraRope's
+  mappings from disk, for picking up edits made in other tools. Asks for
+  confirmation first when there are unapplied changes.
+
+### Changed
+- The editor panel is now laid out HoldTap-style in three columns: large
+  Tap/Hold cards on the left (with the current assignment shown on each card),
+  a vertical action-type list in the middle, and the picker on the right.
+- "None" action type renamed to "Default"; choosing it clears the phase's
+  remap (the key reverts to its normal behavior).
+
 ## [0.1.1] - 2026-07-03
 
 ### Fixed

@@ -106,6 +106,48 @@ import Testing
         #expect(!model.readOnly && !model.configMissing && !model.drifted)
     }
 
+    @Test func refreshPicksUpExternalConfigEditsAndDropsUnsavedEdits() throws {
+        let fileManager = FileManager.default
+        let dir = fileManager.temporaryDirectory
+            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+        let configURL = dir.appendingPathComponent("karabiner.json")
+        let fixture = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/karabiner-foreign.json")
+        try fileManager.copyItem(at: fixture, to: configURL)
+        let pipeline = ApplyPipeline(
+            configStore: KarabinerConfigStore(configURL: configURL),
+            sidecar: MappingSidecarStore(sidecarURL: dir.appendingPathComponent("mappings.json")),
+            backup: BackupService(sourceURL: configURL,
+                                  backupDirectoryURL: dir.appendingPathComponent("backups"))
+        )
+        let model = AppModel(pipeline: pipeline)
+        model.loadOnLaunch()
+        #expect(model.foreignRules.count == 3)
+
+        // Simulate another tool adding a rule to karabiner.json.
+        var root = try JSONSerialization.jsonObject(with: Data(contentsOf: configURL)) as? [String: Any] ?? [:]
+        var profiles = root["profiles"] as? [[String: Any]] ?? []
+        var profile = profiles[1]
+        var complex = profile["complex_modifications"] as? [String: Any] ?? [:]
+        var rules = complex["rules"] as? [[String: Any]] ?? []
+        rules.append(["description": "externally added rule", "manipulators": []])
+        complex["rules"] = rules
+        profile["complex_modifications"] = complex
+        profiles[1] = profile
+        root["profiles"] = profiles
+        try JSONSerialization.data(withJSONObject: root).write(to: configURL)
+
+        // Unsaved in-memory edit; refresh is documented to discard it.
+        model.setAction(.key("escape"), phase: .tap, forKey: "a")
+        model.loadOnLaunch()
+        #expect(model.foreignRules.map(\.description).contains("externally added rule"))
+        #expect(model.foreignRules.count == 4)
+        #expect(!model.isDirty)
+        #expect(model.mapping(for: "a") == nil)
+    }
+
     @Test func missingConfigFlagged() throws {
         let model = try makeModel(config: false)
         #expect(model.configMissing)

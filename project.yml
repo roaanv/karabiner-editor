@@ -1,0 +1,33 @@
+name: KaraRope
+options:
+  bundleIdPrefix: io.0112
+  deploymentTarget:
+    macOS: "15.0"
+settings:
+  SWIFT_VERSION: "6.0"
+  GENERATE_INFOPLIST_FILE: "YES"
+targets:
+  KaraRope:
+    type: application
+    platform: macOS
+    sources: [KaraRope]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.0112.kararope
+      ENABLE_APP_SANDBOX: "NO"
+      CODE_SIGN_IDENTITY: "-"
+  KaraRopeTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [KaraRopeTests]
+    dependencies:
+      - target: KaraRope
+    settings:
+      TEST_HOST: $(BUILT_PRODUCTS_DIR)/KaraRope.app/Contents/MacOS/KaraRope
+      BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  KaraRope:
+    build:
+      targets:
+        KaraRope: all
+    test:
+      targets: [KaraRopeTests]

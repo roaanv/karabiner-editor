@@ -1,6 +1,8 @@
-// Editor for the selected key: Tap|Hold phase tabs, then an action-type tab
-// (None, Key, Modifier, Layer, Shortcut, Application) with a picker per type.
-// Every choice updates the in-memory MappingSet immediately; Apply persists.
+// Editor for the selected key, laid out HoldTap-style in three columns:
+// big Tap/Hold phase cards on the left, a vertical action-type list in the
+// middle (Default, Key, Modifier, Layer, Shortcut, Application), and the
+// picker for the chosen type on the right. Every choice updates the in-memory
+// MappingSet immediately; Apply persists. Choosing "Default" clears the phase.
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -10,12 +12,12 @@ struct ActionEditorPanel: View {
     let keyCode: KeyCode
 
     @State private var phase: AppModel.Phase = .tap
-    @State private var kind: ActionKind = .none
+    @State private var kind: ActionKind = .defaultBehavior
     @State private var searchText = ""
     @State private var shortcutModifiers: Set<Modifier> = []
 
     enum ActionKind: String, CaseIterable, Identifiable {
-        case none = "None"
+        case defaultBehavior = "Default"
         case key = "Key"
         case modifier = "Modifier"
         case layer = "Layer"
@@ -38,41 +40,10 @@ struct ActionEditorPanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(KeyboardLayout.legend(for: keyCode))
-                    .font(.title3.weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.2)))
-
-                Picker("Phase", selection: $phase) {
-                    Text("Tap").tag(AppModel.Phase.tap)
-                    Text("Hold").tag(AppModel.Phase.hold)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 160)
-                .labelsHidden()
-
-                Picker("Action", selection: $kind) {
-                    ForEach(visibleKinds) { kind in
-                        Text(kind.rawValue).tag(kind)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-
-                Spacer()
-
-                if currentAction != nil {
-                    Button("Clear", role: .destructive) {
-                        select(nil)
-                    }
-                }
-            }
-
-            kindContent
-                .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(alignment: .top, spacing: 14) {
+            phaseColumn
+            kindColumn
+            actionContent
         }
         .onAppear { syncFromModel() }
         .onChange(of: phase) { syncFromModel() }
@@ -80,14 +51,93 @@ struct ActionEditorPanel: View {
         .onChange(of: model.selectedLayer) { syncFromModel() }
     }
 
-    // MARK: - Per-kind pickers
+    // MARK: - Left column: Tap / Hold cards
+
+    private var phaseColumn: some View {
+        VStack(spacing: 8) {
+            PhaseCard(title: "Tap",
+                      systemImage: "cursorarrow.click",
+                      summary: summary(for: .tap),
+                      isSelected: phase == .tap) { phase = .tap }
+            PhaseCard(title: "Hold",
+                      systemImage: "cursorarrow.click.badge.clock",
+                      summary: summary(for: .hold),
+                      isSelected: phase == .hold) { phase = .hold }
+        }
+        .frame(width: 150)
+    }
+
+    private func summary(for phase: AppModel.Phase) -> String {
+        let mapping = model.mapping(for: keyCode)
+        let action = phase == .tap ? mapping?.tap : mapping?.hold
+        return action.map(model.label(for:)) ?? "–"
+    }
+
+    // MARK: - Middle column: action-type list
+
+    private var kindColumn: some View {
+        VStack(spacing: 2) {
+            ForEach(visibleKinds) { entry in
+                Button {
+                    if entry == .defaultBehavior, currentAction != nil {
+                        select(nil) // Default = the key's normal behavior
+                    }
+                    kind = entry
+                } label: {
+                    HStack {
+                        Text(entry.rawValue)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 5)
+                    .padding(.horizontal, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(kind == entry ? Color.accentColor.opacity(0.18) : Color.clear)
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(width: 132)
+    }
+
+    // MARK: - Right column: picker for the chosen action type
+
+    private var actionContent: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text(KeyboardLayout.legend(for: keyCode))
+                    .font(.headline)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(Color.accentColor.opacity(0.2)))
+                Text(phase == .tap ? "Tap configuration" : "Hold configuration")
+                    .font(.headline)
+                Spacer()
+            }
+            kindContent
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
 
     @ViewBuilder
     private var kindContent: some View {
         switch kind {
-        case .none:
-            Text("Key behaves normally on \(phase == .tap ? "tap" : "hold").")
-                .foregroundStyle(.secondary)
+        case .defaultBehavior:
+            VStack(alignment: .leading, spacing: 6) {
+                Text(phase == .tap
+                    ? "Configure what happens when you quickly press and release this key."
+                    : "Configure what happens when you press and hold this key.")
+                    .foregroundStyle(.secondary)
+                Text("The key currently behaves normally on \(phase == .tap ? "tap" : "hold"). Pick an action type on the left to remap it.")
+                    .font(.callout)
+                    .foregroundStyle(.tertiary)
+            }
         case .key:
             keyList { select(.key($0)) } isSelected: { code in
                 if case .key(code) = currentAction { true } else { false }
@@ -184,7 +234,7 @@ struct ActionEditorPanel: View {
                     }
                 }
             }
-            .frame(height: 110)
+            .frame(height: 150)
             Button("Other…") {
                 chooseApplicationViaPanel()
             }
@@ -216,7 +266,8 @@ struct ActionEditorPanel: View {
             kind = .shortcut
             shortcutModifiers = Set(modifiers)
         case .application: kind = .application
-        case nil: if kind == .layer, model.availableLayerTargets(phase: phase).isEmpty { kind = .none }
+        case nil:
+            kind = .defaultBehavior
         }
         if case .shortcut = currentAction {} else if kind != .shortcut { shortcutModifiers = [] }
     }
@@ -230,6 +281,46 @@ struct ActionEditorPanel: View {
               let bundle = Bundle(url: url), let bundleID = bundle.bundleIdentifier else { return }
         select(.application(bundleID: bundleID,
                             name: url.deletingPathExtension().lastPathComponent))
+    }
+}
+
+/// One big Tap/Hold card in the editor's left column: icon, title, and a
+/// one-line summary of the phase's current assignment ("–" when unassigned).
+private struct PhaseCard: View {
+    let title: String
+    let systemImage: String
+    let summary: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 17))
+                    Text(title)
+                        .font(.title3.weight(.medium))
+                }
+                Text(summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.04))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(isSelected ? Color.accentColor : Color.primary.opacity(0.1),
+                                  lineWidth: isSelected ? 1.5 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
     }
 }
 

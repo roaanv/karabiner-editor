@@ -40,10 +40,18 @@ struct KeyCapView: View {
 
         VStack(spacing: 1) {
             badgeText(badge.hold, prefix: "hold")
-            Text(key.legend)
-                .font(.system(size: 12, weight: .medium))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            HStack(spacing: 2) {
+                if let combo = model.comboBadge(for: key.keyCode) {
+                    // The mapping fires on modifiers+key; the bare key is normal.
+                    Text(combo)
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.orange)
+                }
+                Text(key.legend)
+                    .font(.system(size: 12, weight: .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
             badgeText(badge.tap, prefix: "tap")
         }
         .padding(.horizontal, 3)

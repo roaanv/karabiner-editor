@@ -70,10 +70,22 @@ final class AppModel {
         }
     }
 
+    /// From-modifier combo of a key's mapping on the selected layer, as keycap
+    /// badge text ("⌘", "⌃⌥", …), nil when the mapping is a bare key.
+    func comboBadge(for key: KeyCode) -> String? {
+        guard let mapping = mapping(for: key), !mapping.fromModifiers.isEmpty else { return nil }
+        return mapping.fromModifiers.map(\.symbol).joined()
+    }
+
     /// Layers a hold action may activate: only from the base layer, and only
     /// in the hold phase (spec: no layer chaining, no layer-as-tap).
     func availableLayerTargets(phase: Phase) -> [Int] {
         phase == .hold && selectedLayer == 0 ? Array(1...5) : []
+    }
+
+    /// Existing config backups, newest first.
+    func availableBackups() -> [URL] {
+        pipeline.availableBackups()
     }
 
     /// Launchable applications for the Application action picker.
@@ -96,6 +108,26 @@ final class AppModel {
             mappings.remove(layer: selectedLayer, keyCode: key)
         } else {
             mappings.upsert(mapping)
+        }
+    }
+
+    /// Sets the from-modifier combo on a key's existing mapping (both phases
+    /// share it). No-op when the key has no mapping yet — the editor re-sends
+    /// the combo right after the first action is assigned.
+    func setFromModifiers(_ modifiers: [Modifier], forKey key: KeyCode) {
+        guard var mapping = mappings.mapping(layer: selectedLayer, keyCode: key) else { return }
+        mapping.fromModifiers = modifiers
+        mappings.upsert(mapping)
+    }
+
+    /// Restores karabiner.json from a backup and reloads all state.
+    func restore(fromBackupAt url: URL) {
+        do {
+            try pipeline.restore(fromBackupAt: url)
+            loadOnLaunch()
+            lastAppliedAt = Date()
+        } catch {
+            lastError = String(describing: error)
         }
     }
 

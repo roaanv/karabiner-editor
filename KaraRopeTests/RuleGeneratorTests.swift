@@ -126,3 +126,31 @@ import Testing
         #expect(all.isEmpty)
     }
 }
+
+// MARK: - From-modifier combos (v0.1.3)
+
+@Suite struct ComboGeneratorTests {
+    @Test func comboToComboEmitsMandatoryModifiers() throws {
+        var set = MappingSet()
+        set.upsert(KeyMapping(layer: 0, keyCode: "quote", fromModifiers: [.command],
+                              tap: .shortcut("b", [.control]), hold: nil))
+        let rule = KarabinerRuleGenerator.managedRule(for: set)
+        let m = try #require((rule["manipulators"] as? [[String: Any]])?.first)
+        let from = try #require(m["from"] as? [String: Any])
+        let modifiers = try #require(from["modifiers"] as? [String: Any])
+        #expect(modifiers["mandatory"] as? [String] == ["left_command"])
+        #expect(modifiers["optional"] as? [String] == ["any"])
+        let to = try #require(m["to"] as? [[String: Any]])
+        #expect(to[0]["key_code"] as? String == "b")
+        #expect(to[0]["modifiers"] as? [String] == ["left_control"])
+    }
+
+    @Test func bareKeyEmitsNoMandatory() throws {
+        var set = MappingSet()
+        set.upsert(KeyMapping(layer: 0, keyCode: "a", tap: .key("escape"), hold: nil))
+        let rule = KarabinerRuleGenerator.managedRule(for: set)
+        let m = try #require((rule["manipulators"] as? [[String: Any]])?.first)
+        let modifiers = ((m["from"] as? [String: Any])?["modifiers"] as? [String: Any]) ?? [:]
+        #expect(modifiers["mandatory"] == nil)
+    }
+}

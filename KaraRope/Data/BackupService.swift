@@ -35,4 +35,21 @@ final class BackupService: Sendable {
         try fileManager.copyItem(at: sourceURL, to: candidate)
         return candidate
     }
+
+    /// Backs up only when the source exists — restore flows must work even
+    /// when the config file is missing.
+    @discardableResult
+    func backUpIfSourceExists() throws -> URL? {
+        guard FileManager.default.fileExists(atPath: sourceURL.path) else { return nil }
+        return try backUp()
+    }
+
+    /// All backups, newest first (zero-padded timestamp names sort naturally).
+    func listBackups() -> [URL] {
+        let urls = (try? FileManager.default.contentsOfDirectory(
+            at: backupDirectoryURL, includingPropertiesForKeys: nil)) ?? []
+        return urls
+            .filter { $0.pathExtension == "json" }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
 }

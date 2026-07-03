@@ -193,3 +193,56 @@ import Testing
         #expect(model.installedApplications().map(\.name) == ["One", "Two"])
     }
 }
+
+// MARK: - From-modifier combos (v0.1.3)
+
+@MainActor
+@Suite struct AppModelComboTests {
+    private func makeModel() throws -> AppModel {
+        let fileManager = FileManager.default
+        let dir = fileManager.temporaryDirectory
+            .appendingPathComponent("kara-rope-tests-\(UUID().uuidString)")
+        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+        let configURL = dir.appendingPathComponent("karabiner.json")
+        let fixture = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/karabiner-foreign.json")
+        try fileManager.copyItem(at: fixture, to: configURL)
+        let pipeline = ApplyPipeline(
+            configStore: KarabinerConfigStore(configURL: configURL),
+            sidecar: MappingSidecarStore(sidecarURL: dir.appendingPathComponent("mappings.json")),
+            backup: BackupService(sourceURL: configURL,
+                                  backupDirectoryURL: dir.appendingPathComponent("backups"))
+        )
+        let model = AppModel(pipeline: pipeline)
+        model.loadOnLaunch()
+        return model
+    }
+
+    @Test func fromModifiersFlow() throws {
+        let model = try makeModel()
+        // No mapping yet → no-op.
+        model.setFromModifiers([.command], forKey: "quote")
+        #expect(model.mapping(for: "quote") == nil)
+
+        // cmd+' → ctrl+b, the user's hand-written rule reproduced in-app.
+        model.setAction(.shortcut("b", [.control]), phase: .tap, forKey: "quote")
+        model.setFromModifiers([.command], forKey: "quote")
+        #expect(model.mapping(for: "quote")?.fromModifiers == [.command])
+        #expect(model.comboBadge(for: "quote") == "⌘")
+        #expect(model.badge(for: "quote").tap == "⌃B")
+
+        // Later action edits keep the combo.
+        model.setAction(.key("escape"), phase: .hold, forKey: "quote")
+        #expect(model.mapping(for: "quote")?.fromModifiers == [.command])
+
+        // Bare keys have no combo badge.
+        model.setAction(.key("escape"), phase: .tap, forKey: "a")
+        #expect(model.comboBadge(for: "a") == nil)
+
+        // Applies and validates cleanly end to end.
+        model.apply()
+        #expect(model.lastError == nil)
+        #expect(!model.isDirty)
+    }
+}

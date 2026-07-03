@@ -3,6 +3,29 @@
 All notable changes to KaraRope are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
+## [0.1.3] - 2026-07-03
+
+### Added
+- Backups browser (toolbar clock icon): lists every timestamped backup, newest
+  first, and restores a selected version. Restoring backs up the current
+  config first and re-derives KaraRope's mappings from the restored file
+  (works even when the current config is unparseable).
+- Combo mappings: a "When pressed with" ⇧⌃⌥⌘ selector on the editor maps a
+  key combination instead of the bare key (e.g. ⌘' → ⌃B); the bare key keeps
+  its normal behavior. Keycaps show the combo modifiers in orange.
+
+### Changed
+- The editor keeps its phase and action-type selection when a different key
+  is selected, so several keys can be mapped in a row without re-picking
+  "Key" each time.
+
+### Fixed
+- Drift detection now compares the manipulators Karabiner executes instead of
+  the description hash, so schema/encoding changes in app updates can no
+  longer show a false "edited outside the app?" banner.
+- Canonical sidecar encoding omits empty fields, keeping hashes and sidecar
+  bytes stable across upgrades.
+
 ## [0.1.2] - 2026-07-03
 
 ### Added

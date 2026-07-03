@@ -86,3 +86,29 @@ import Testing
         #expect(KarabinerRuleParser.mappingSet(fromManipulators: exotic) == MappingSet())
     }
 }
+
+// MARK: - Modifier-trigger idiom round-trip (v0.1.5)
+
+@Suite struct ModifierTriggerParserTests {
+    @Test func chordFriendlyTriggerRoundTrips() {
+        var set = MappingSet()
+        set.upsert(KeyMapping(layer: 0, keyCode: "left_command", tap: nil, hold: .layer(1)))
+        set.upsert(KeyMapping(layer: 1, keyCode: "h", tap: .key("left_arrow"), hold: nil))
+        let rule = KarabinerRuleGenerator.managedRule(for: set)
+        let parsed = KarabinerRuleParser.mappingSet(
+            fromManipulators: rule["manipulators"] as? [[String: Any]] ?? [])
+        #expect(parsed.mapping(layer: 0, keyCode: "left_command")
+            == KeyMapping(layer: 0, keyCode: "left_command", tap: nil, hold: .layer(1)))
+        #expect(parsed.mappings.count == 2)
+    }
+
+    @Test func classicTriggerWithTapStillRoundTrips() {
+        var set = MappingSet()
+        set.upsert(KeyMapping(layer: 0, keyCode: "left_command", tap: .key("escape"), hold: .layer(2)))
+        let rule = KarabinerRuleGenerator.managedRule(for: set)
+        let parsed = KarabinerRuleParser.mappingSet(
+            fromManipulators: rule["manipulators"] as? [[String: Any]] ?? [])
+        #expect(parsed.mapping(layer: 0, keyCode: "left_command")
+            == KeyMapping(layer: 0, keyCode: "left_command", tap: .key("escape"), hold: .layer(2)))
+    }
+}

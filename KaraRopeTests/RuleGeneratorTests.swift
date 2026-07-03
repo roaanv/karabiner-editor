@@ -154,3 +154,48 @@ import Testing
         #expect(modifiers["mandatory"] == nil)
     }
 }
+
+// MARK: - Modifier-key layer triggers (v0.1.5)
+
+@Suite struct ModifierTriggerTests {
+    private func manipulator(for mapping: KeyMapping) throws -> [String: Any] {
+        var set = MappingSet()
+        set.upsert(mapping)
+        let rule = KarabinerRuleGenerator.managedRule(for: set)
+        return try #require((rule["manipulators"] as? [[String: Any]])?.first)
+    }
+
+    @Test func commandHoldLayerKeepsChordsWorking() throws {
+        let m = try manipulator(for: KeyMapping(layer: 0, keyCode: "left_command", tap: nil, hold: .layer(1)))
+        // The key posts its own modifier immediately: quick ⌘A still works.
+        let to = try #require(m["to"] as? [[String: Any]])
+        #expect(to.count == 1)
+        #expect(to[0]["key_code"] as? String == "left_command")
+        // Long hold enters the layer.
+        let held = try #require(m["to_if_held_down"] as? [[String: Any]])
+        let setVariable = try #require(held[0]["set_variable"] as? [String: Any])
+        #expect(setVariable["value"] as? Int == 1)
+        // Release exits; trigger guarded against nested layers.
+        let up = try #require(m["to_after_key_up"] as? [[String: Any]])
+        #expect((up[0]["set_variable"] as? [String: Any])?["value"] as? Int == 0)
+        let conditions = try #require(m["conditions"] as? [[String: Any]])
+        #expect(conditions[0]["value"] as? Int == 0)
+        // No to_if_alone: `to` already posts the modifier normally.
+        #expect(m["to_if_alone"] == nil)
+    }
+
+    @Test func modifierTriggerWithExplicitTapUsesClassicIdiom() throws {
+        let m = try manipulator(for: KeyMapping(layer: 0, keyCode: "left_command", tap: .key("escape"), hold: .layer(1)))
+        let to = try #require(m["to"] as? [[String: Any]])
+        #expect(to[0]["set_variable"] != nil)
+        let alone = try #require(m["to_if_alone"] as? [[String: Any]])
+        #expect(alone[0]["key_code"] as? String == "escape")
+    }
+
+    @Test func nonModifierTriggerStillUsesClassicIdiom() throws {
+        let m = try manipulator(for: KeyMapping(layer: 0, keyCode: "spacebar", tap: nil, hold: .layer(1)))
+        let to = try #require(m["to"] as? [[String: Any]])
+        #expect(to[0]["set_variable"] != nil)
+        #expect(m["to_if_held_down"] == nil)
+    }
+}

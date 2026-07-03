@@ -163,3 +163,49 @@ import Testing
         #expect(!spacebar.matches("arrow"))
     }
 }
+
+// MARK: - Sidecar backward compatibility (fromModifiers added in v0.1.3)
+
+@Suite struct SidecarCompatibilityTests {
+    @Test func legacySidecarWithoutFromModifiersDecodes() throws {
+        let legacy = Data("""
+        {"version": 1, "mappings": [
+            {"layer": 0, "keyCode": "a", "tap": {"key": {"_0": "escape"}}}
+        ]}
+        """.utf8)
+        let set = try JSONDecoder().decode(MappingSet.self, from: legacy)
+        #expect(set.mappings.count == 1)
+        #expect(set.mappings[0].fromModifiers == [])
+        #expect(set.mappings[0].tap == .key("escape"))
+    }
+
+    @Test func fromModifiersRoundTripThroughSidecarEncoding() throws {
+        var set = MappingSet()
+        set.upsert(KeyMapping(layer: 0, keyCode: "quote", fromModifiers: [.command],
+                              tap: .shortcut("b", [.control]), hold: nil))
+        let data = try JSONEncoder().encode(set)
+        #expect(try JSONDecoder().decode(MappingSet.self, from: data) == set)
+    }
+}
+
+// MARK: - Canonical encoding stability
+
+@Suite struct CanonicalEncodingTests {
+    @Test func combolessMappingsEncodeWithoutFromModifiersKey() throws {
+        // Pre-0.1.3 sidecars and hashes had no fromModifiers field; the
+        // canonical encoding must stay identical for comboless sets so
+        // upgrades never change hashes or sidecar bytes.
+        var set = MappingSet()
+        set.upsert(KeyMapping(layer: 0, keyCode: "a", tap: .key("escape"), hold: .modifier([.shift])))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let json = String(decoding: try encoder.encode(set), as: UTF8.self)
+        #expect(!json.contains("fromModifiers"))
+
+        var combo = MappingSet()
+        combo.upsert(KeyMapping(layer: 0, keyCode: "quote", fromModifiers: [.command],
+                                tap: .shortcut("b", [.control]), hold: nil))
+        let comboJSON = String(decoding: try encoder.encode(combo), as: UTF8.self)
+        #expect(comboJSON.contains("fromModifiers"))
+    }
+}

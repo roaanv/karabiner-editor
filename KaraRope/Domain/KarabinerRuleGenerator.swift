@@ -42,11 +42,17 @@ enum KarabinerRuleGenerator {
     // MARK: - Manipulators
 
     private static func manipulator(for mapping: KeyMapping) -> [String: Any] {
+        var fromModifiers: [String: Any] = ["optional": ["any"]]
+        if !mapping.fromModifiers.isEmpty {
+            // Mandatory = the combo must be held to match, and Karabiner
+            // consumes those modifiers so only the mapped output is emitted.
+            fromModifiers["mandatory"] = mapping.fromModifiers.map(\.rawValue)
+        }
         var m: [String: Any] = [
             "type": "basic",
             "from": [
                 "key_code": mapping.keyCode,
-                "modifiers": ["optional": ["any"]],
+                "modifiers": fromModifiers,
             ] as [String: Any],
         ]
 

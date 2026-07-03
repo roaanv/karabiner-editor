@@ -39,6 +39,17 @@ final class KarabinerConfigStore: Sendable {
             .first(where: KarabinerRuleGenerator.isManagedRule)?["description"] as? String
     }
 
+    /// The managed rule's manipulators as currently in the file, nil when the
+    /// rule is absent. Drift is judged on these (the part Karabiner executes),
+    /// not on the description hash, so encoding changes can't false-alarm.
+    func currentManagedRuleManipulators() throws -> [[String: Any]]? {
+        let profile = try selectedProfile(in: try readRoot())
+        guard let managed = rules(of: profile).first(where: KarabinerRuleGenerator.isManagedRule) else {
+            return nil
+        }
+        return managed["manipulators"] as? [[String: Any]] ?? []
+    }
+
     /// Re-reads the file, replaces/inserts the managed rule at index 0 of the
     /// selected profile's rules (creating complex_modifications if absent) and
     /// writes atomically. Throws without writing on any read/parse failure.
@@ -58,6 +69,17 @@ final class KarabinerConfigStore: Sendable {
         profiles[index] = profile
         root["profiles"] = profiles
 
+        let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
+        try writeAtomically(data)
+    }
+
+    /// Replaces the entire file with the given JSON tree (restore path). Does
+    /// not read the current file first, so it also recovers configs that are
+    /// unparseable or missing.
+    func writeWholeConfig(_ root: [String: Any]) throws {
+        guard let profiles = root["profiles"] as? [[String: Any]], !profiles.isEmpty else {
+            throw ConfigStoreError.noProfiles
+        }
         let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
         try writeAtomically(data)
     }
@@ -115,13 +137,19 @@ final class KarabinerConfigStore: Sendable {
     }
 
     private func writeAtomically(_ data: Data) throws {
+        let fileManager = FileManager.default
         let directory = configURL.deletingLastPathComponent()
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         let tempURL = directory.appendingPathComponent(".kara-rope-\(UUID().uuidString).tmp")
         try data.write(to: tempURL)
         do {
-            _ = try FileManager.default.replaceItemAt(configURL, withItemAt: tempURL)
+            if fileManager.fileExists(atPath: configURL.path) {
+                _ = try fileManager.replaceItemAt(configURL, withItemAt: tempURL)
+            } else {
+                try fileManager.moveItem(at: tempURL, to: configURL)
+            }
         } catch {
-            try? FileManager.default.removeItem(at: tempURL)
+            try? fileManager.removeItem(at: tempURL)
             throw error
         }
     }

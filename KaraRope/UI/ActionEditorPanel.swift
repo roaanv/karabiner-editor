@@ -15,6 +15,7 @@ struct ActionEditorPanel: View {
     @State private var kind: ActionKind = .defaultBehavior
     @State private var searchText = ""
     @State private var shortcutModifiers: Set<Modifier> = []
+    @State private var fromModifiers: Set<Modifier> = []
 
     enum ActionKind: String, CaseIterable, Identifiable {
         case defaultBehavior = "Default"
@@ -119,6 +120,14 @@ struct ActionEditorPanel: View {
                 Text(phase == .tap ? "Tap configuration" : "Hold configuration")
                     .font(.headline)
                 Spacer()
+                Text("When pressed with:")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                modifierToggles(active: fromModifiers) { modifiers in
+                    fromModifiers = modifiers
+                    model.setFromModifiers(orderedModifiers(modifiers), forKey: keyCode)
+                }
+                .help("Map a combo instead of the bare key, e.g. ⌘' → ⌃B. The bare key keeps its normal behavior.")
             }
             kindContent
         }
@@ -254,6 +263,8 @@ struct ActionEditorPanel: View {
 
     private func select(_ action: KeyAction?) {
         model.setAction(action, phase: phase, forKey: keyCode)
+        // Apply any combo chosen before the first action existed.
+        model.setFromModifiers(orderedModifiers(fromModifiers), forKey: keyCode)
         syncFromModel()
     }
 
@@ -267,9 +278,14 @@ struct ActionEditorPanel: View {
             shortcutModifiers = Set(modifiers)
         case .application: kind = .application
         case nil:
-            kind = .defaultBehavior
+            // Sticky: keep the chosen action type so mapping several keys in
+            // a row doesn't bounce back to Default after each key switch.
+            if kind == .layer, model.availableLayerTargets(phase: phase).isEmpty {
+                kind = .defaultBehavior
+            }
         }
         if case .shortcut = currentAction {} else if kind != .shortcut { shortcutModifiers = [] }
+        fromModifiers = Set(model.mapping(for: keyCode)?.fromModifiers ?? [])
     }
 
     private func chooseApplicationViaPanel() {

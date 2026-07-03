@@ -8,6 +8,7 @@ struct ContentView: View {
     let info: SidebarInfo
 
     @State private var confirmingRefresh = false
+    @State private var showingBackups = false
 
     var body: some View {
         NavigationSplitView {
@@ -42,6 +43,13 @@ struct ContentView: View {
                 .keyboardShortcut("r")
                 .help("Reload karabiner.json and KaraRope's mappings from disk (⌘R)")
 
+                Button {
+                    showingBackups = true
+                } label: {
+                    Label("Backups", systemImage: "clock.arrow.circlepath")
+                }
+                .help("Browse configuration backups and restore a previous version")
+
                 Button("Revert") {
                     model.revert()
                 }
@@ -67,6 +75,9 @@ struct ContentView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.lastError ?? "")
+        }
+        .sheet(isPresented: $showingBackups) {
+            BackupsSheet(model: model)
         }
         .confirmationDialog(
             "Reload configuration from disk?",
@@ -104,8 +115,9 @@ struct ContentView: View {
                 Divider()
                 Group {
                     if let selectedKey = model.selectedKey {
+                        // No .id() here on purpose: the panel must keep its
+                        // phase/type selection when the user switches keys.
                         ActionEditorPanel(model: model, keyCode: selectedKey)
-                            .id("\(selectedKey)-\(model.selectedLayer)")
                     } else {
                         Text("Click a key to configure it")
                             .foregroundStyle(.secondary)

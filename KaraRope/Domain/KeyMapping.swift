@@ -3,15 +3,49 @@
 import CryptoKit
 import Foundation
 
-/// What one key does on one layer.
+/// What one key does on one layer. `fromModifiers` scopes the whole mapping
+/// to a combo: with [.command] the mapping fires on ⌘+key and the bare key is
+/// left alone (Karabiner `mandatory` modifiers, which are consumed on match).
 struct KeyMapping: Equatable, Codable, Sendable {
     var layer: Int
     var keyCode: KeyCode
+    var fromModifiers: [Modifier] = []
     var tap: KeyAction?
     var hold: KeyAction?
 
     /// True when neither phase is assigned; such mappings are dropped.
     var isEmpty: Bool { tap == nil && hold == nil }
+}
+
+extension KeyMapping {
+    // Custom Codable, in an extension to keep the memberwise init:
+    // - decoding tolerates sidecars written before fromModifiers existed
+    // - encoding omits an empty fromModifiers so the canonical JSON (and any
+    //   digest of it) is identical to the pre-fromModifiers format. Fields
+    //   added in the future must follow the same omit-default rule.
+    private enum CodingKeys: String, CodingKey {
+        case layer, keyCode, fromModifiers, tap, hold
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        layer = try container.decode(Int.self, forKey: .layer)
+        keyCode = try container.decode(KeyCode.self, forKey: .keyCode)
+        fromModifiers = try container.decodeIfPresent([Modifier].self, forKey: .fromModifiers) ?? []
+        tap = try container.decodeIfPresent(KeyAction.self, forKey: .tap)
+        hold = try container.decodeIfPresent(KeyAction.self, forKey: .hold)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(layer, forKey: .layer)
+        try container.encode(keyCode, forKey: .keyCode)
+        if !fromModifiers.isEmpty {
+            try container.encode(fromModifiers, forKey: .fromModifiers)
+        }
+        try container.encodeIfPresent(tap, forKey: .tap)
+        try container.encodeIfPresent(hold, forKey: .hold)
+    }
 }
 
 /// The full set of KaraRope-managed mappings. Persisted verbatim to

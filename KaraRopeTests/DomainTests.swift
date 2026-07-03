@@ -124,3 +124,34 @@ import Testing
         #expect(a.contentHash != b.contentHash)
     }
 }
+
+// MARK: - Keyboard layout
+
+@Suite struct KeyboardLayoutTests {
+    private let rows = KeyboardLayout.ansiUSMacLaptop
+    private var allKeys: [LayoutKey] { rows.flatMap { $0 } }
+
+    @Test func keyCodesAreUnique() {
+        let codes = allKeys.map(\.keyCode)
+        #expect(Set(codes).count == codes.count)
+    }
+
+    @Test func rowWidthsMatch() {
+        let reference = rows[2].reduce(0.0) { $0 + $1.widthUnits }
+        for (index, row) in rows.enumerated() {
+            let sum = row.reduce(0.0) { $0 + $1.widthUnits }
+            #expect(abs(sum - reference) < 0.01, "row \(index) sums to \(sum), expected \(reference)")
+        }
+    }
+
+    @Test func requiredKeysPresent() {
+        let codes = Set(allKeys.map(\.keyCode))
+        var required: Set<KeyCode> = ["spacebar", "escape",
+            "left_arrow", "right_arrow", "up_arrow", "down_arrow",
+            "left_shift", "left_control", "left_option", "left_command",
+            "right_command", "right_option", "fn"]
+        required.formUnion("abcdefghijklmnopqrstuvwxyz".map(String.init))
+        required.formUnion("0123456789".map(String.init))
+        #expect(required.subtracting(codes).isEmpty, "missing: \(required.subtracting(codes))")
+    }
+}
